@@ -1,0 +1,1000 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LIS Estimate Generator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: masthead + estimate plate, then a three-column workspace (steps · form · live total), then tabbed department-format outputs. */
+:root{
+  --bg:#f3f5f2; --paper:#ffffff; --ink:#17231f; --muted:#5c6b66; --line:#d5ddd8; --soft:#e8eeea;
+  --canal:#0e5a6b; --canal-2:#0b4654; --paddy:#4f7d21; --silt:#a5651a; --water:#cfe6ea; --waterline:#3f8fa1; --danger:#a3361c; --l1:#e5f1d6;
+  --f-display:'Archivo','Arial Narrow',system-ui,sans-serif; --f-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --f-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#101715;--paper:#16201d;--ink:#e3ebe7;--muted:#9aaba5;--line:#2c3a36;--soft:#1d2a26;--canal:#5fb3c4;--canal-2:#8fcfdb;--paddy:#9cc66a;--silt:#e0a55a;--water:#163942;--waterline:#5fb3c4;--danger:#f08a6c;--l1:#24391a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101715;--paper:#16201d;--ink:#e3ebe7;--muted:#9aaba5;--line:#2c3a36;--soft:#1d2a26;--canal:#5fb3c4;--canal-2:#8fcfdb;--paddy:#9cc66a;--silt:#e0a55a;--water:#163942;--waterline:#5fb3c4;--danger:#f08a6c;--l1:#24391a;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);margin:0}
+.wrap{max-width:1360px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3,h4{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+.eyebrow{font:600 11px/1.2 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.muted{color:var(--muted)} small{font-size:12px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--canal);outline-offset:2px}
+.mast{background:var(--canal-2);color:#f2f7f6;margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
+:root[data-theme="dark"] .mast{background:#0b2a31}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mast{background:#0b2a31}}
+.mast .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-block:12px}
+.brand{font:800 17px/1.1 var(--f-display);letter-spacing:.01em}.brand em{font-style:normal;font-weight:500;opacity:.8}
+.mast nav{display:flex;gap:18px;flex-wrap:wrap;font-size:13px}.mast a{color:#d9ecef;text-decoration:none}.mast a:hover{text-decoration:underline}
+.codes{background:var(--soft);border-bottom:1px solid var(--line);font:500 12px/1 var(--f-mono);color:var(--muted)}
+.codes .wrap{padding-block:8px;overflow-x:auto;white-space:nowrap}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;padding-block:32px 24px;align-items:start}
+.hero h1{font-size:clamp(28px,3.6vw,44px);line-height:1.05;font-weight:800}
+.hero h1 span{color:var(--canal)}
+.hero p.lede{max-width:60ch;color:var(--muted);font-size:16px;margin:14px 0 18px}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ctl select,.ghost,.primary{border-radius:6px;padding:9px 14px;border:1px solid var(--line);background:var(--paper)}
+.primary{background:var(--canal);border-color:var(--canal);color:#fff;font-weight:600}
+:root[data-theme="dark"] .primary{color:#06252b}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .primary{color:#06252b}}
+.ghost:hover{border-color:var(--canal)}
+.ghost[disabled]{opacity:.4;cursor:default}
+label.file{position:relative;overflow:hidden}label.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#presetNote{font-size:13px;color:var(--muted);margin-top:10px;max-width:62ch}
+.plate{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:4px 0;font-variant-numeric:tabular-nums;box-shadow:0 1px 0 var(--line)}
+.plate .cap{display:flex;justify-content:space-between;padding:10px 16px 6px;font:600 11px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom:1px dashed var(--line)}
+.plate table{width:100%;border-collapse:collapse;font-size:14px}
+.plate th{font-weight:500;color:var(--muted);text-align:left;padding:7px 16px;white-space:nowrap}.plate td{padding:7px 16px 7px 0;font-weight:600}
+.plate tr+tr{border-top:1px solid var(--soft)}
+.plate tr.amt th,.plate tr.amt td{font:800 20px var(--f-display);color:var(--canal);padding-block:12px}
+.how{border-block:1px solid var(--line);background:var(--paper)}
+.how .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;padding-block:20px}
+.how h4{font-size:14px;margin-bottom:4px}.how p{margin:0;font-size:13px;color:var(--muted)}
+.how b{font:700 12px var(--f-mono);color:var(--canal);display:block;margin-bottom:6px}
+#work{padding-block:28px}
+.ws{display:grid;grid-template-columns:250px minmax(0,1fr) 270px;gap:20px;align-items:start}
+#steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+.stepbtn{display:flex;gap:10px;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:6px;align-items:flex-start}
+.stepbtn:hover{background:var(--soft)}
+.stepbtn.on{background:var(--paper);box-shadow:inset 3px 0 0 var(--canal)}
+.stepbtn .sn{font:600 12px var(--f-mono);color:var(--muted);min-width:20px;padding-top:2px}
+.stepbtn.on .sn{color:var(--canal)}
+.stepbtn b{font-size:14px;font-weight:600;display:block}.stepbtn small{color:var(--muted);display:block;line-height:1.3}
+.stepbtn.off b{text-decoration:line-through;color:var(--muted)}
+#form{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:20px 22px;min-width:0}
+.fhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}
+.fhead h3{font-size:24px}
+.toggle{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;background:var(--soft);padding:6px 12px;border-radius:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px 16px}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld.wide{grid-column:1/-1}
+.fld .lb{font-size:13px;font-weight:500}.fld .lb i{font-style:normal;color:var(--muted);font-weight:400;font-size:12px}
+.fld input,.fld select,.fld textarea,.mini input,.qt input,.qt textarea,.search input,.search select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:5px;background:var(--bg);font-variant-numeric:tabular-nums;min-width:0}
+.fld input:focus,.fld select:focus{border-color:var(--canal)}
+.fld.chk{flex-direction:row;align-items:center;gap:8px;font-size:13px;font-weight:500;grid-column:span 2}
+.fld.chk input{width:18px;height:18px;accent-color:var(--canal)}
+.auto{font:500 12px var(--f-mono);color:var(--paddy)}
+.hint{color:var(--muted)}
+.insight{margin-top:22px;padding:16px;background:var(--soft);border-radius:6px}
+.insight:empty{display:none}
+.insight h4{font-size:15px;margin-bottom:8px}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 18px;margin:0}
+.kv div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dotted var(--line);padding:3px 0}
+.kv dt{color:var(--muted);font-size:13px}.kv dd{margin:0;font-weight:600;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.kv.tight{grid-template-columns:1fr}
+.kv .sum{border-bottom:2px solid var(--ink)}
+.warn{color:var(--danger);font-size:13px;margin:8px 0 0;padding-left:10px;border-left:3px solid var(--danger)}
+.fnav{display:flex;justify-content:space-between;margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
+.side{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+#summary{background:var(--paper);border:1px solid var(--line);border-top:4px solid var(--canal);border-radius:8px;padding:16px}
+#summary .big{font:800 30px/1 var(--f-display);color:var(--canal);margin:0 0 14px;font-variant-numeric:tabular-nums}
+#summary .big span{font-size:15px;font-weight:500;color:var(--muted)}
+.chip{display:inline-block;font:600 11px/1 var(--f-body);padding:4px 7px;border-radius:10px;letter-spacing:.02em;vertical-align:middle}
+.chip.q{background:var(--silt);color:#fff;margin-left:6px}
+:root[data-theme="dark"] .chip.q{color:#1b1206}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chip.q{color:#1b1206}}
+.chip.warnc{background:transparent;border:1px solid var(--danger);color:var(--danger)}
+.chip.block{display:block;margin-top:10px;text-align:center;padding:7px}
+.side .ctl{margin-top:12px}.side .ctl button,.side .ctl label{flex:1 1 auto;text-align:center}
+.tblwrap{overflow-x:auto;max-width:100%}
+table.mini,table.qt{border-collapse:collapse;width:100%;font-size:13px}
+.mini th,.mini td,.qt th,.qt td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+.mini th,.qt th{font-weight:600;color:var(--muted);font-size:12px}
+.mini caption{text-align:left;font-size:12px;color:var(--muted);padding:10px 0 4px}
+.calc .best td{background:var(--l1);font-weight:600}
+.qt td:nth-child(2){min-width:280px}.qt textarea{resize:vertical}
+.qt th small,.qt td small{display:block;color:var(--muted);font-weight:400}
+.qt td.l1 input{background:var(--l1);border-color:var(--paddy)}
+.qt input[type=number]{min-width:90px}
+.x{border:0;background:none;color:var(--danger);font-size:13px;padding:2px 4px}
+.agencies{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:14px 0}
+.agency{border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;margin:0;min-width:0}
+.agency legend{font:600 12px var(--f-body);color:var(--canal);padding:0 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rowbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.lede{color:var(--muted);margin:0 0 6px;max-width:75ch}
+.search{display:flex;gap:8px;margin:12px 0}.search select{width:auto}
+.libres{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}
+.libitem{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--line);padding:8px 0}
+.libitem p{margin:3px 0 0;font-size:13px}.libitem b{font-family:var(--f-mono);font-size:13px}
+#output{padding-block:8px 40px}
+.outhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.outhead h2{font-size:28px}
+#tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:2px solid var(--line)}
+#tabs button{border:0;background:none;padding:10px 14px;font-weight:500;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--muted)}
+#tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--canal);font-weight:600}
+#out{background:var(--paper);border:1px solid var(--line);border-top:0;padding:22px;min-width:0}
+.dochead{text-align:center;margin:10px 0 16px}.dochead p{margin:0;font:600 11px var(--f-body);letter-spacing:.14em;color:var(--muted)}
+.dochead h3{font-size:19px;margin:6px 0;letter-spacing:.04em}.dochead .work{font:400 13px var(--f-body);letter-spacing:0;color:var(--ink);max-width:90ch;margin:0 auto}
+table.doc{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.doc th,.doc td{border:1px solid var(--line);padding:6px 8px;vertical-align:top;text-align:left}
+.doc thead th{background:var(--soft);font-weight:600;font-size:12px}
+.doc th small{display:block;font-weight:400;color:var(--muted)}
+.doc .num{text-align:right;white-space:nowrap}
+.doc .code{font:500 12px var(--f-mono);white-space:nowrap}
+.doc .desc{min-width:320px;max-width:70ch}
+.doc td.desc small{display:block}
+.doc tr.grp td{background:var(--soft);font-weight:700;font-family:var(--f-display)}
+.doc tr.sum td{font-weight:700;border-top:2px solid var(--ink)}
+.doc tr.sum.big td{font:800 16px var(--f-display);color:var(--canal)}
+.doc tr.ih td{font-weight:600;border-top:2px solid var(--line)}
+.doc tr.sub td{font-weight:600;background:var(--bg)}
+.doc .mdesc{padding-left:22px;color:var(--muted)}
+.doc td.l1{background:var(--l1);font-weight:700}
+.doc.calc td.f{font:400 12px var(--f-mono);color:var(--muted)}
+.datablk{margin-bottom:24px}.datablk h4{font-size:15px}.datablk p.desc{font-size:13px;margin:4px 0 8px;max-width:100ch}
+#out h4{margin:20px 0 8px;font-size:16px}
+.note{font-size:14px;max-width:90ch;margin-top:14px}
+.basis .wrap{padding-block:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.basis h2{font-size:24px;margin-bottom:10px}.basis ul{margin:0;padding-left:18px;font-size:14px}.basis li{margin:4px 0}
+.basis code{font:500 12px var(--f-mono);background:var(--soft);padding:1px 5px;border-radius:3px}
+footer.site{border-top:1px solid var(--line);font-size:12px;color:var(--muted)}footer.site .wrap{padding-block:18px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:14px;z-index:20}
+@media (max-width:1100px){.ws{grid-template-columns:220px minmax(0,1fr)}.side{grid-column:1/-1;position:static}}
+@media (max-width:760px){.ws>*{min-width:0}.plate td,.plate th{padding-inline:8px}.hero .wrap,.basis .wrap{grid-template-columns:1fr}.how .wrap{grid-template-columns:1fr 1fr}.ws{grid-template-columns:1fr}#steps{position:static;flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:6px}#steps li{flex:0 0 auto}.stepbtn small{display:none}.stepbtn.on{box-shadow:inset 0 -3px 0 var(--canal)}#form{padding:16px}.fld.chk{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+@media print{.mast,.codes,.hero,.how,#work,.basis,footer.site,#tabs,.outhead .ctl{display:none!important}#out{border:0;padding:0}body{background:#fff;color:#000}}
+</style>
+<style>
+/* Item-wise entry: cards, cascading SSR picker, measurement rows */
+.items{display:flex;flex-direction:column;gap:14px;margin-top:6px}
+.icard{border:1px solid var(--line);border-left:4px solid var(--canal);border-radius:6px;padding:14px 14px 12px;background:var(--paper);min-width:0}
+.icard.q{border-left-color:var(--silt)}
+.icard.pick{border-left-color:var(--paddy);background:var(--bg)}
+.ihead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.ihead .no{font:700 13px var(--f-mono);color:var(--canal)}
+.ihead .code{font:600 13px var(--f-mono)}
+.ihead .acts{display:flex;gap:6px;flex-wrap:wrap}
+.sm{border-radius:5px;padding:5px 10px;border:1px solid var(--line);background:var(--paper);font-size:13px}
+.sm:hover{border-color:var(--canal)}
+.sm.danger{color:var(--danger)}
+.idesc{font-size:13px;margin:8px 0;max-width:110ch;white-space:pre-line}
+.idesc.clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.imeta{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;font-size:13px;margin:6px 0 10px}
+.imeta label{display:flex;flex-direction:column;gap:3px}
+.imeta input,.imeta textarea{padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:var(--bg);width:120px;font-variant-numeric:tabular-nums}
+.imeta textarea{width:100%}
+.imeta .wide{flex:1 1 100%}
+.imeta b{font-variant-numeric:tabular-nums}
+.chip.p{background:var(--soft);color:var(--canal);border:1px solid var(--line)}
+.chip.d{background:transparent;border:1px solid var(--paddy);color:var(--paddy)}
+table.meas{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.meas th,.meas td{border-bottom:1px solid var(--line);padding:4px;text-align:left}
+.meas th{font-size:12px;color:var(--muted);font-weight:600}
+.meas input{width:100%;padding:6px 7px;border:1px solid var(--line);border-radius:4px;background:var(--bg);min-width:0}
+.meas td.n input{min-width:62px}.meas td.t input{min-width:200px}
+.meas td.q{text-align:right;font-weight:600;white-space:nowrap;min-width:90px}
+.meas tr.tot td{border-bottom:0;font-weight:700;padding-top:8px}
+.meas input.bad{border-color:var(--danger)}
+.addrow{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.additem{display:flex;justify-content:center;margin-top:4px}
+.additem .primary{padding:9px 18px}
+.parts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.parts button{border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:8px 12px;text-align:left;font-size:13px;min-width:0}
+.parts button b{display:block;font-size:14px}
+.parts button small{color:var(--muted)}
+.parts button.on{border-color:var(--canal);box-shadow:inset 0 0 0 1px var(--canal)}
+.parts button.rec{border-style:solid}
+.parts button[disabled]{opacity:.45;cursor:default}
+.ask{font-weight:600;margin:12px 0 6px;font-size:14px}
+.heads{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
+.heads button{text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:5px;padding:7px 10px;font-size:13px}
+.heads button b{font-family:var(--f-mono);font-size:12px;color:var(--canal);display:block}
+.heads button.on{border-color:var(--canal);background:var(--soft)}
+.plist{display:flex;flex-direction:column;max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
+.pitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:9px 10px;border-bottom:1px solid var(--line);align-items:start}
+.pitem:last-child{border-bottom:0}
+.pitem .c{font:600 12px var(--f-mono)}.pitem .m{font-size:12px;color:var(--muted);margin-left:6px}
+.pitem p{margin:3px 0 0;font-size:13px}
+.pitem .vals{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.kw{display:flex;gap:8px;flex-wrap:wrap}.kw input{flex:1 1 260px;padding:8px 10px;border:1px solid var(--line);border-radius:5px;background:var(--paper);min-width:0}.kw select{padding:8px;border:1px solid var(--line);border-radius:5px;background:var(--paper)}
+.msg{font-size:13px;padding:10px 12px;border-radius:6px;background:var(--soft);margin:8px 0}
+.msg.warn2{border-left:3px solid var(--silt)}
+.np{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 14px;padding:14px;border:1px dashed var(--line);border-radius:6px;margin-bottom:18px}
+.np legend{font:700 13px var(--f-display);padding:0 6px;color:var(--canal)}
+.qrows input{width:100%}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:18px 0 4px;flex-wrap:wrap}
+.sechead h4{font-size:16px}
+
+details.ana{margin:8px 0 10px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:var(--paper)}
+details.ana summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--canal);padding:4px 0}
+details.ana .tblwrap{margin-top:6px}
+table.ana td.t{white-space:normal;min-width:140px;font-size:12px}
+table.ana td.t{min-width:220px}
+table.ana tr.grp td{background:var(--soft);font-weight:700;color:var(--canal);white-space:normal}
+table.ana tr.tot td{font-weight:700;border-top:1px solid var(--line)}
+table.ana tr.fin td{background:var(--l1);font-size:13px}
+table.ana tr.miss td{color:var(--muted);font-style:italic}
+table.lead input{width:100%;min-width:70px}
+table.lead td.t input{min-width:120px}
+table.lead tr.used td:first-child{font-weight:600}
+label.filebtn{display:inline-block;cursor:pointer;border-radius:6px;padding:9px 14px}
+label.filebtn:focus-within{outline:2px solid var(--waterline);outline-offset:2px}
+.subh{margin:18px 0 6px;font-size:15px}
+label.cpck{display:flex;flex-direction:column;gap:4px;font-size:13px}
+label.cpck span{display:flex;align-items:center;gap:6px}
+tr.miss td{color:var(--danger)}
+table.doc td.t{white-space:normal}
+.msq{border:1px solid var(--line,#d8dee4);border-radius:10px;padding:12px 14px;margin:10px 0 12px;display:flex;flex-direction:column;gap:8px}
+.msqh{margin:0;font-weight:600}
+label.msopt{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:14px}
+label.msopt input{width:18px;height:18px;margin-top:2px;accent-color:var(--canal)}
+label.msopt span{display:flex;flex-direction:column;gap:2px}
+label.msopt small{color:var(--muted,#667);font-size:12.5px}
+</style>
+
+<header class="mast"><div class="wrap"><div class="brand">LIS <em>Estimate Generator</em></div>
+<nav aria-label="Sections"><a href="#how">How it works</a><a href="#work">Workspace</a><a href="#output">Estimate</a><a href="#basis">Rate sources</a><a href="https://madhu5frnz.github.io/mad/" target="_blank" rel="noopener">Canal crossings →</a><a href="https://madhu5frnz.github.io/mad/transformer/" target="_blank" rel="noopener">Transformer estimate →</a></nav></div></header>
+<div class="codes"><div class="wrap">TG Common SoR 2026-27 · Standard Data 2026-27 (Zone-III) · Part-I Irrigation &amp; CAD · Part-II Roads &amp; Bridges · Part-III Buildings &amp; Electrical · Part-IV Public Health · Corrigendum-I (10.07.2026) · Corrigendum-II (24.07.2026)</div></div>
+
+<section class="hero"><div class="wrap">
+  <div><p class="eyebrow">I &amp; CAD · Lift irrigation schemes · Repair estimates</p>
+  <h1>Item-wise estimate, <span>measured the way the department writes it.</span></h1>
+  <p class="lede">Go component by component: transformer yard, pump house, suction and delivery, sump and intake, pressure main, delivery cistern and canals. For each item, pick it from the SSR (Part-I by chapter and sub-heading, Part-III and Part-IV by key words), enter the measurements as Nos, L, B and D, and the page builds the detailed estimate, abstract and general abstract.</p>
+  <div class="ctl"><select id="preset" aria-label="Load an example"></select><button type="button" class="ghost" onclick="document.getElementById('work').scrollIntoView({behavior:'smooth'})">Open workspace</button></div>
+  <p id="presetNote"></p></div>
+  <div class="plate" aria-live="polite"><div class="cap"><span>Scheme · estimate plate</span><span>SoR 2026-27</span></div><div id="plate"></div></div>
+</div></section>
+
+<section class="how" id="how"><div class="wrap">
+  <div><b>01</b><h4>Name plate first</h4><p>In the transformer yard, record the transformer name plate, then add the items.</p></div>
+  <div><b>02</b><h4>Pick the item</h4><p>Choose the SSR part. Part-I: chapter, then sub-heading, then the item. Part-III and Part-IV: type key words and press Enter.</p></div>
+  <div><b>03</b><h4>Measure it</h4><p>Under the item, enter description, Nos, L, B and D. Press "+ Add measurement" for more rows, then "+ Add item" for the next item.</p></div>
+  <div><b>04</b><h4>Not in SSR?</h4><p>Make it a quotation item: write the description and enter the least quoted agency rate. A comparative statement is compiled.</p></div>
+</div></section>
+
+<section id="work"><div class="wrap"><div class="ws">
+  <nav aria-label="Estimate steps"><ol id="steps"></ol></nav>
+  <div id="form" aria-live="polite"><p class="muted">Loading SSR 2026-27 data…</p></div>
+  <aside class="side"><div id="summary"></div>
+    <div class="ctl"><button type="button" class="primary" id="xl">Download Excel</button><button type="button" class="ghost" id="sv">Save inputs</button><label class="ghost file">Open inputs<input type="file" id="op" accept=".json,application/json"></label><button type="button" class="ghost" id="pr" hidden>Print</button></div>
+  </aside>
+</div></div></section>
+
+<section id="output"><div class="wrap">
+  <div class="outhead"><div><p class="eyebrow">Output</p><h2>Estimate</h2></div></div>
+  <div id="tabs" role="tablist"></div>
+  <div id="out"></div>
+</div></section>
+
+<section class="basis" id="basis"><div class="wrap">
+  <div><h2>Rate sources</h2><ul>
+    <li><b>Part-I Irrigation &amp; CAD:</b> <span id="c1">—</span> items, grouped by chapter (DAW, TAW, CAW, CCDW, GAW, PMW) and sub-heading. For 324 of them the full data from Standard Data 2026-27 (Zone-III) is used, so the cement and steel rates can be updated and lead charges added. Corrigendum-I applied: IRR-PMW-3-19 Rs 9.70 per cum and IRR-DAW-5-5 Rs 127.80 per cum.</li>
+    <li><b>Part-III Buildings:</b> <span id="c3">—</span> scheduled rates from SoR 2026-27 (civil TBSC, plumbing TBSP, electrical ELEC). Corrigendum-II approved makes are added to the affected electrical items.</li>
+    <li><b>Part-III Building data:</b> <span id="c3d">—</span> Standard Data items (BLD-CSTN, each door / window size listed separately). The rate is worked out from the data inputs at SoR 2026-27 Zone-III labour, material and hire rates, plus CP &amp; OH 13.615%. Where an input is not in the SoR, the nearest item of the same kind is used and named; if there is none, it is shown as left out. Seigniorage is excluded (SoR guideline 7). Each item shows its rate analysis. The 2011 amendments are shown on the items they change.</li>
+    <li><b>Part-IV Public Health:</b> <span id="c4">—</span> SoR 2026-27 rate rows (pick the value that applies) and <span id="c4d">—</span> Public Health data items (dia-wise), with the rate worked out the same way from the data and its sub-analyses. The SoR gives fixed rates only for the larger diameters; use those where they exist.</li>
+    <li><b>Part-II Roads &amp; Bridges:</b> <span id="c2">—</span> SoR rate rows (labour, materials, hire charges). Part-II item data is not uploaded yet.</li>
+  </ul></div>
+  <div><h2>Rules used</h2><ul>
+    <li>Quantity = Nos × L × B × D, rounded to 3 decimals. A blank L, B or D is taken as 1. Nos can be written as 2x3 or 2*3; a negative Nos is a deduction.</li>
+    <li>Rates and amounts are rounded to 1 decimal.</li>
+    <li>Data rate = (Σ input qty × SoR rate) × 1.13615 ÷ data quantity (for example ÷ 10 for data written for 10 sqm).</li>
+    <li>Estimate rate = data rate + cement / steel rate difference (latest Government rate letter, with 13.615%) + sand replaced 50 : 50 by M-sand (G.O.Ms.No.37 of 2018, M-sand Rs 727 per cum, with 13.615%) + lead charges. Cement and steel have no lead. Lead charges = material quantity per unit × SoR 2026-27 Zone-III conveyance charge for the lead (COM-LDLFT-2, without loading, unloading and idle hire). Total lead = MR + 1.1 × CT, rounded up to a whole km. Where the item includes initial lead up to 1 km, the 1 km rate is deducted (net lead rate); otherwise the full lead rate is added.</li>
+    <li>Items with only a direct SoR rate (electrical and other Part-III / IV / II rates): rate + contractor's profit 13.615%.</li>
+    <li>Items not in SSR are <code>Not in SSR</code> quotation items. The lowest quoted rate is adopted, without contractor's profit.</li>
+    <li>Abstract Part-A adds the quantity of the same item from all components. Its total is the ECV.</li>
+    <li>LS items: labour cess 1% and NAC 0.1% on ECV; seigniorage from the data material quantities at the G.O.Ms.No.18 (2022) rates per MT (metal, stone and M-sand Rs 65, ordinary sand Rs 27, murrum / gravel Rs 20), with cum changed to MT by the factors in G.O.Ms.No.67 of 2015 (metal / stone 1.5, gravel 1.5, sand 40 / 27 = 1.4815); DMF 30% and SMF 2% on seigniorage; permit fee 0.8 × seigniorage excluding natural sand; GST as per Finance (WP) Circular dt 29.12.2022: 18%, or 12% when earthwork is more than 75% of the value, on ECV + all LS items including permit fee; total rounded up to thousands.</li>
+  </ul></div>
+</div></section>
+<footer class="site"><div class="wrap">Lift irrigation estimate generator · I&amp;CAD Department, Government of Telangana · SoR 2026-27 · Results are a design aid and must be checked by the competent engineer.</div></footer>
+<div id="toast" role="status" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/* ===== LIS item-wise estimate: SSR data, picker, measurements, outputs ===== */
+'use strict';
+const CPOH = 0.13615;
+let DA = {}, DB = null;                 // SSR 2026-27 data
+let IDX = null;                // search index
+const r1 = n => Math.round((+n || 0) * 10 + Number.EPSILON * 10) / 10;
+const r3 = n => Math.round((+n || 0) * 1000 + Number.EPSILON * 1000) / 1000;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const f1 = n => (+n || 0).toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const f3 = n => (+n || 0).toLocaleString('en-IN', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const f0 = n => Math.round(+n || 0).toLocaleString('en-IN');
+const lakh = n => ((+n || 0) / 1e5).toLocaleString('en-IN', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+const PARTS = {
+  I: { t: 'Part-I', s: 'Irrigation & CAD works' },
+  II: { t: 'Part-II', s: 'Roads & Bridges (SoR rows)' },
+  III: { t: 'Part-III', s: 'Building works & electrical' },
+  IV: { t: 'Part-IV', s: 'Public Health works' },
+  Q: { t: 'Quotation', s: 'Item not in SSR' }
+};
+const SECS = [
+  { id: 'tf', t: 'Transformer yard', sub: 'Name plate, then item-wise', parts: ['III', 'IV', 'I', 'II'] },
+  { id: 'ph', t: 'Pump house', sub: 'Building works, public health items', parts: ['III', 'IV', 'I', 'II'] },
+  { id: 'sd', t: 'Suction & delivery', sub: 'Pipes, specials, valves', parts: ['I', 'III', 'IV', 'II'] },
+  { id: 'si', t: 'Sump & intake', sub: 'Sump well, intake, gravity main', parts: ['I', 'III', 'IV', 'II'] },
+  { id: 'pm', t: 'Pressure main', sub: 'Pipes, valves, chambers', parts: ['I', 'III', 'IV', 'II'] },
+  { id: 'dc', t: 'Delivery cistern', sub: 'Cistern and transition', parts: ['I', 'III', 'IV', 'II'] },
+  { id: 'cn', t: 'Canals', sub: 'Main canal, distributaries, structures', parts: ['I', 'III', 'IV', 'II'] }
+];
+const STEPS = [{ id: 'project', t: 'Project', sub: 'Name of work, location' }].concat(SECS).concat([{ id: 'mats', t: 'Cement, steel & leads', sub: 'Latest rates, lead chart' }, { id: 'taxes', t: 'LS items & taxes', sub: 'Seigniorage, permit fee, cess, GST' }]);
+const NP = [['kva', 'Rating', 'kVA'], ['make', 'Make / manufacturer', ''], ['srno', 'Serial no.', ''], ['year', 'Year of manufacture', ''], ['hv', 'HV voltage', 'V'], ['lv', 'LV voltage', 'V'], ['ihv', 'HV current', 'A'], ['ilv', 'LV current', 'A'],
+  ['phase', 'Phases', ''], ['freq', 'Frequency', 'Hz'], ['vg', 'Vector group', ''], ['imp', 'Impedance', '%'], ['cool', 'Type of cooling', ''], ['tap', 'Tap changer / taps', ''], ['oil', 'Oil quantity', 'litres'], ['wt', 'Total weight', 'kg'],
+  ['std', 'Standard (IS 1180 / IS 2026)', ''], ['loc', 'Location / structure no.', ''], ['cond', 'Present condition', '']];
+
+/* ---------- data ---------- */
+function prepData(d) {
+  DB = d; IDX = [];
+  d.p1.forEach(([c, ds, u, r]) => IDX.push({ part: 'I', c, d: ds, u, r, src: 'SSR 2026-27 Part-I (Zone-III)' + (d.p1notes[c] ? ' · ' + d.p1notes[c] : ''), k: 'sor' }));
+  const kind = { C: 'Part-III civil SoR', P: 'Part-III plumbing SoR', E: 'Part-III electrical SoR' };
+  d.p3.forEach(([c, ds, u, r, g, k]) => IDX.push({ part: 'III', c, d: ds, u, r, g, f: k, src: 'SoR 2026-27 ' + kind[k] + (g ? ' · ' + g : ''), k: 'sor' }));
+  DA = {};
+  (d.id || []).forEach(([c, out, u, rate, ln, abc, inc]) => { const x = IDX.find(y => y.part === 'I' && y.c === c); DA[c] = { kind: 'I', out, u, base: rate, ln: ln.map(([sc, n, un, q, r, a]) => [n, un, q, r, a, '', sc]), abc, inc, il1: IL1(x ? x.d : '') }; if (x) x.src += ' · data: Standard Data 2026-27'; });
+  const addData = (part, book) => ([c, v, ds, u, r, dv, ln, fl, nt, am, g]) => {
+    const code = v ? c + ' (' + v + ')' : c; DA[code] = { kind: 'B', ln, fl, nt, dv, out: dv, u, base: r || 0, il1: IL1(ds) };
+    IDX.push({ part, c: code, d: ds + (v ? ' — ' + v : ''), u: u || '', r: r || 0, g, f: 'D', am, src: book + (r ? ' · rate worked out with SoR 2026-27 rates + CP & OH 13.615%' + (fl && fl.length ? ' (some inputs not in SoR)' : '') : ' · rate to be entered'), k: 'data' });
+  };
+  d.bd.forEach(addData('III', 'Standard Data Part-III Buildings'));
+  d.pd.forEach(addData('IV', 'Standard Data Part-IV Public Health'));
+  d.p4r.forEach(([ctx, lb, v], i) => IDX.push({ part: 'IV', c: 'Part-IV SoR', d: (ctx ? ctx + ' — ' : '') + lb, lb, ctx, u: guessUnit(lb), vals: v, f: 'R', src: 'SoR 2026-27 Part-IV (Public Health)', k: 'row', i }));
+  d.p2r.forEach(([ctx, lb, v], i) => IDX.push({ part: 'II', c: 'Part-II SoR', d: (ctx ? ctx + ' — ' : '') + lb, lb, ctx, u: guessUnit(lb), vals: v, f: 'R', src: 'SoR 2026-27 Part-II (Roads & Bridges)', k: 'row', i }));
+  IDX.forEach(x => x.s = (x.c + ' ' + x.d + ' ' + (x.g || '')).toLowerCase());
+}
+function guessUnit(s) {
+  const m = String(s).match(/\b(per\s+)?(metre|meter|mtr|rmt|rm|each|no\.?|nos|kg|kgs|cum|sqm|litre|ltr|tonne|mt|day|hour|set|km)\b/i);
+  if (!m) return 'Each';
+  const u = m[2].toLowerCase(); return { metre: 'Metre', meter: 'Metre', mtr: 'Metre', rmt: 'Rmt', rm: 'Rm', each: 'Each', 'no.': 'No', no: 'No', nos: 'Nos', kg: 'Kg', kgs: 'Kg', cum: 'cum', sqm: 'sqm', litre: 'Litre', ltr: 'Litre', tonne: 'Tonne', mt: 'MT', day: 'Day', hour: 'Hour', set: 'Set', km: 'Km' }[u] || m[2];
+}
+function p1Heads(chap) {
+  const pre = chap === 'MWRK' ? 'COM-MWRK' : 'IRR-' + chap + '-';
+  const hs = [...new Set(DB.p1.filter(x => x[0].startsWith(pre)).map(x => (x[0].match(/^(IRR-[A-Z]+-\d+|COM-MWRK)/) || [])[1]))];
+  return hs.sort((a, b) => (+a.split('-')[2] || 0) - (+b.split('-')[2] || 0));
+}
+function p1Items(head) { return IDX.filter(x => x.part === 'I' && (head === 'COM-MWRK' ? x.c.startsWith('COM-MWRK') : (x.c === head || x.c.startsWith(head + '-')))); }
+function kwSearch(part, q, filt) {
+  const words = q.toLowerCase().split(/\s+/).filter(w => w.length > 0); if (!words.length) return [];
+  let pool = IDX.filter(x => x.part === part);
+  if (filt && filt !== 'all') pool = pool.filter(x => x.f === filt);
+  const hits = pool.filter(x => words.every(w => x.s.includes(w)));
+  const ql = q.toLowerCase().trim();
+  hits.sort((a, b) => (b.c.toLowerCase() === ql) - (a.c.toLowerCase() === ql) || (a.k === 'row') - (b.k === 'row') || a.d.length - b.d.length);
+  return hits;
+}
+
+/* ---------- cement / steel / lead / seigniorage (v4) ---------- */
+// SoR 2026-27 Zone-III, COM-LDLFT-2: lead by trucks and tippers per km, without loading, unloading and idle hire charges (incl. CP & OH)
+const LEADT = { sd: [48.2, 67.5, 90.0, 109.3, 128.6, 19.3, 16.1], ca: [46.5, 65.1, 90.0, 109.3, 128.6, 19.3, 16.1], cs: [29.0, 40.7, 56.2, 68.3, 80.3, 12.1, 10.0], br: [77.4, 108.4, 144.6, 175.5, 206.5, 31.0, 25.8] };
+const LCOL = { sd: 'Earth / sand / gravel / murrum, per cum', ca: 'Rubble / stones / coarse aggregate, per cum', cs: 'Cement / steel, per tonne', br: 'Bricks, per 1000 Nos' };
+const LM = [['ca80', 'Coarse aggregate 80-40 mm', 'ca', 'cum'], ['ca40', 'Coarse aggregate 40-20 mm', 'ca', 'cum'], ['ca20', 'Coarse aggregate 20-10 mm', 'ca', 'cum'], ['ca10', 'Coarse aggregate 10-4.75 mm / 10 mm down', 'ca', 'cum'], ['chips', 'Stone chips', 'ca', 'cum'], ['rubble', 'Rubble / rough stones', 'ca', 'cum'],
+  ['sand', 'Sand (un-screened) / fine aggregate', 'sd', 'cum'], ['sands', 'Sand (screened)', 'sd', 'cum'], ['msand', 'Manufactured sand (same rate as coarse aggregate)', 'ca', 'cum'], ['gravel', 'Gravel / murrum', 'sd', 'cum'], ['brick', 'Bricks', 'br', '1000 Nos']];
+const CSK = [['cem', 'Cement (OPC 43 / 53 grade)', 5100, 5.1], ['hysd', 'Reinforcement steel HYSD / TMT (Category-A)', 56000, 56], ['str', 'Structural steel: angles, channels, I-sections', 53000, 53], ['plate', 'M.S. plates (IS 2062 E250 BR)', 63000, 63], ['flat', 'M.S. flats (IS 2062 E250 BR)', 63000, 63]];
+const SEIG = [['ca', 'Road metal / coarse aggregate / stone chips', 65, true, 75, 50], ['rubble', 'Building stone, rough stone / boulders', 65, true, 75, 50], ['msand', 'Manufactured sand (M-sand)', 65, true, 75, 50], ['sand', 'Ordinary sand (natural)', 27, false, 40, 27], ['gravel', 'Murrum / gravel / ordinary earth', 20, true, 30, 20]]; // [key, label, Rs/MT (GO 18 of 2022), permit fee, Rs/M3 and Rs/MT pair from GO 67 of 2015 giving MT per cum]
+const seigF = k => { const g = SEIG.find(z => z[0] === k); const v = S.seigf && +S.seigf[k]; return v > 0 ? v : Math.round(g[4] / g[5] * 10000) / 10000; };
+const SEIG_GO = 'G.O.Ms.No.18, Industries & Commerce (Mines.I) Dept., dt 31.03.2022 (Schedule-I, Rs per MT)';
+const SG = { ca80: 'ca', ca40: 'ca', ca20: 'ca', ca10: 'ca', chips: 'ca', rubble: 'rubble', msand: 'msand', sand: 'sand', sands: 'sand', gravel: 'gravel' };
+const isT = u => /^(t|mt|tonne|tonnes|ton|tons)$/.test(String(u || '').toLowerCase().replace(/\./g, '').trim());
+function clsLine(n, u) {
+  const s = String(n || '').toLowerCase(), un = String(u || '').toLowerCase().replace(/\./g, '').trim(), o = {};
+  if (/seigniorage|lead charg/.test(s)) return o;
+  const kg = /^(kg|kgs)$/.test(un), t = isT(un), cum = /^(cum|cu ?m|m3)$/.test(un);
+  if (/cement/.test(s) && !/paint|primer|sheet|pipe|board|tile|slab|block|mortar|concrete|plaster|wash|grout|sealant|based|bond|fibre|fiber/.test(s) && (kg || t)) { o.cs = 'cem'; o.lm = 'cement'; }
+  else if ((kg || t) && /steel|hysd|tmt|\btor\b|fe ?500|fe ?415|reinforcement|\brods?\b|angle|channel|beam|joist|plates?\b|flats?\b|\bbars?\b/.test(s) && !/stainless|\bss\b|wire|rope|bolt|nut|washer|pins?\b|chequer|pipe|tube|sheet|bronze|cast|gi\b|galvan|bearing|shaft|pinion|gear|drum|hub|bush/.test(s)) { o.cs = /plates?\b/.test(s) ? 'plate' : /flats?\b/.test(s) ? 'flat' : /hysd|tmt|\btor\b|fe ?5|fe ?4|reinforcement|\brods?\b/.test(s) ? 'hysd' : 'str'; o.lm = 'steel'; }
+  else if (cum) {
+    if (/manufactured sand|m[\- .]?sand\b|crushed sand|robo/.test(s)) o.lm = 'msand';
+    else if (/sand|fine aggregate|\bfa\b/.test(s)) o.lm = /screened/.test(s) && !/un[\- ]?\s*screened/.test(s) ? 'sands' : 'sand';
+    else if (/chips/.test(s)) o.lm = 'chips';
+    else if (/80\s*-\s*40|80 ?mm/.test(s)) o.lm = 'ca80';
+    else if (/40\s*-\s*20|40 ?mm/.test(s)) o.lm = 'ca40';
+    else if (/20\s*-\s*10|20 ?mm/.test(s)) o.lm = 'ca20';
+    else if (/10\s*-\s*4\.75|10 ?mm|mm down|12 ?mm|6 ?mm/.test(s)) o.lm = 'ca10';
+    else if (/aggregate|metal|jelly|\bca\b/.test(s)) o.lm = 'ca20';
+    else if (/rubble|rough stone|boulder|size stone|stones?\b/.test(s) && !/slab|tile|dressing/.test(s)) o.lm = 'rubble';
+    else if (/gravel|murr?um|moorum/.test(s)) o.lm = 'gravel';
+  } else if (/brick/.test(s) && /^(nos|no|each|number|numbers)$/.test(un)) o.lm = 'brick';
+  return o;
+}
+function leadKm(k) { const r = (S.lead || {})[k] || {}; const mr = +r.mr || 0, ct = +r.ct || 0; return (mr > 0 || ct > 0) ? Math.ceil(mr + ct * 1.1 - 1e-9) : 0; }
+function leadCharge(col, L) { if (!(L > 0)) return 0; const t = LEADT[col]; if (L <= 5) return t[L - 1]; if (L <= 30) return r1(t[4] + (L - 5) * t[5]); return r1(t[4] + 25 * t[5] + (L - 30) * t[6]); }
+let DC = {};
+function IL1(d) { return /initial\s+lead\s*(of\s*)?(up\s*to|upto)\s*1(\.0+)?\s*k\.?\s*m/i.test(d || ''); }
+function msShare() { if (S.mat.msGo === 'nat') return 0; const v = +S.mat.msPct; return v >= 0 && v <= 100 ? v / 100 : 0.5; }
+function dataCalc(code) {
+  if (DC[code]) return DC[code];
+  const a = DA[code]; if (!a) return null; const out = +(a.out || a.dv) || 1;
+  if (!a.c) a.c = a.ln.map(l => (a.kind === 'I' && l[6] !== 'M') ? {} : clsLine(l[0], l[1]));
+  const cs = [], ms = [], lead = {}, seig = {}, sh = msShare(), msR = +S.mat.msand || 727;
+  const addL = (k, q) => { (lead[k] = lead[k] || { q: 0 }).q += q; const g = SG[k]; if (g) seig[g] = (seig[g] || 0) + q / out; };
+  a.ln.forEach((l, i) => {
+    const c = a.c[i], q = +l[2] || 0, r = +l[3] || 0; if (!q || !c) return;
+    if (c.cs) { const def = CSK.find(k => k[0] === c.cs), tt = isT(l[1]), sorR = tt ? def[2] : def[3]; if (Math.abs(r - sorR) <= 0.02 * sorR) { const nr = tt ? +S.mat[c.cs] : +S.mat[c.cs] / 1000; if (nr > 0 && Math.abs(nr - r) > 1e-9) cs.push({ n: l[0], u: l[1], q, r, nr, d: q * (nr - r) }); } return; }
+    if (!c.lm || c.lm === 'cement' || c.lm === 'steel') return;
+    if ((c.lm === 'sand' || c.lm === 'sands') && sh > 0) {
+      const qm = q * sh; ms.push({ n: l[0], u: l[1], q, qm, r, nr: msR, d: qm * (msR - r) });
+      addL(c.lm, q - qm); addL('msand', qm);
+    } else addL(c.lm, c.lm === 'brick' ? q / 1000 : q);
+  });
+  const csAdj = cs.reduce((t, x) => t + x.d, 0) * (1 + CPOH) / out, msAdj = ms.reduce((t, x) => t + x.d, 0) * (1 + CPOH) / out;
+  const lr = []; let leadAmt = 0;
+  LM.forEach(m => { if (!lead[m[0]]) return; const L = leadKm(m[0]), ch = leadCharge(m[2], L), ch1 = a.il1 && L > 0 ? leadCharge(m[2], 1) : 0, net = Math.max(0, r1(ch - ch1)), qpu = lead[m[0]].q / out, amt = qpu * net; lr.push({ k: m[0], t: m[1], u: m[3], qpu, L, ch, ch1, net, amt }); leadAmt += amt; });
+  const base = +a.base || 0;
+  return DC[code] = { a, out, base, cs, csAdj, ms, msAdj, lr, leadAmt, seig, rate: base > 0 ? r1(base + csAdj + msAdj + leadAmt) : 0 };
+}
+function isEarthwork(d) { return /^\s*(excavat|earth ?work|earthwork|removing silt|removal of silt|silt clearance|desilting|forming|formation of|construction of (bank|embankment)|embankment|filling|back ?filling|refilling|clearing|cutting)/i.test(d || ''); }
+function isDirect(it) { return it.part !== 'Q' && !DA[it.code] && (it.part !== 'I'); }
+// rows of the data sheet for an item: {h} heading, {n,u,q,r,a} line, tot:1 bold total
+function anaRows(it) {
+  const R = [], L = (n, u, q, r, a, o) => R.push(Object.assign({ n, u, q, r, a }, o || {}));
+  if (it.part === 'Q') {
+    const qi = quoteInfo(it);
+    L('Lowest quoted rate (excluding GST)' + (qi.low ? ' by ' + (qi.low.ag || 'agency ' + (qi.low.i + 1)) : ''), it.unit, 1, qi.low ? qi.low.r : 0, qi.low ? qi.low.r : 0);
+    R.push({ n: "Quotation item: contractor's profit is not added", i: 1 });
+    L('Rate per ' + (it.unit || 'unit'), '', '', '', itemRate(it), { tot: 1 });
+    return R;
+  }
+  const c = DA[it.code] ? dataCalc(it.code) : null;
+  if (!c || !(c.base > 0)) {
+    const base = r1(it.rate);
+    L(it.code + ' rate as per SoR 2026-27' + (it.part === 'I' ? '' : ' (direct rate)'), it.unit, 1, base, base);
+    if (isDirect(it) && it.cp !== false) { L("Add contractor's profit and overheads @ 13.615%", '', '', '', base * CPOH); }
+    L('Rate per ' + (it.unit || 'unit'), '', '', '', itemRate(it), { tot: 1 });
+    if (it.ovr) R.push({ n: 'Rate entered by you', i: 1 });
+    return R;
+  }
+  const a = c.a, out = c.out;
+  if (a.kind === 'I') {
+    let sABC = 0;
+    [['M', 'A. Materials'], ['H', 'B. Hire charges of machinery'], ['L', 'C. Labour']].forEach(([s, t], si) => {
+      R.push({ h: t }); const ls = a.ln.filter(l => l[6] === s); ls.forEach(l => L(l[0], l[1], l[2], l[3], l[4]));
+      const sm = ls.reduce((x, l) => x + (+l[4] || 0), 0), tot = a.abc && a.abc[si] != null ? a.abc[si] : sm;
+      if (Math.abs(tot - sm) > 0.5) L('Other inputs as printed in the Standard Data', '', '', '', tot - sm, { i: 1 });
+      L('Total ' + t.slice(3).toLowerCase(), '', '', '', tot, { tot: 1 }); sABC += tot;
+    });
+    L('Total (A + B + C)', '', '', '', sABC, { tot: 1 });
+    L("D. Contractor's profit and overheads @ 13.615%", '', '', '', sABC * CPOH);
+    const oth = c.base * out - sABC * (1 + CPOH);
+    if (Math.abs(oth) > 0.5) L('Other additions in the Standard Data (percentage items, initial lead)', '', '', '', oth, { i: 1 });
+    L('Total cost for ' + out + ' ' + (a.u || it.unit || ''), '', '', '', c.base * out, { tot: 1 });
+  } else {
+    a.ln.forEach(l => L(l[0], l[1], l[2] === '' ? '' : l[2], l[3] == null ? '' : l[3], +l[4] || 0, l[3] == null ? { i: 1 } : null));
+    const sub = a.ln.reduce((t, l) => t + (+l[4] || 0), 0);
+    L('Sub total' + (out !== 1 ? ' for ' + out + ' ' + (a.u || '') : ''), '', '', '', sub, { tot: 1 });
+    L("Add contractor's profit and overheads @ 13.615%", '', '', '', sub * CPOH);
+  }
+  L('Rate per ' + (a.u || it.unit || 'unit') + ' as per data' + (out !== 1 ? ' (÷ ' + out + ')' : ''), '', '', '', c.base, { tot: 1 });
+  if (c.cs.length) {
+    R.push({ h: 'Cement and steel at the latest rates' + (S.mat.memo ? ' (' + S.mat.memo + ')' : '') });
+    c.cs.forEach(x => L(x.n + ': difference in rate', x.u, x.q, x.nr - x.r, x.d));
+    L("Add contractor's profit and overheads @ 13.615%, then ÷ " + out, '', '', '', c.csAdj, { tot: 1 });
+  }
+  if (c.ms.length) {
+    R.push({ h: 'Sand: ' + Math.round(msShare() * 100) + '% replaced by manufactured sand (G.O.Ms.No.37, Industries & Commerce (Mines-I), dt 29.05.2018; SoR 2026-27 guideline 3)' });
+    c.ms.forEach(x => L(x.n + ': ' + f3(x.qm) + ' of ' + f3(x.q) + ' ' + x.u + ' as M-sand @ Rs ' + f1(x.nr) + ' instead of Rs ' + f1(x.r), x.u, x.qm, x.nr - x.r, x.d));
+    L("Add contractor's profit and overheads @ 13.615%, then ÷ " + out, '', '', '', c.msAdj, { tot: 1 });
+  }
+  if (c.lr.length) {
+    R.push({ h: 'Lead charges (SoR 2026-27 Zone-III, conveyance by trucks / tippers, without loading, unloading and idle hire)' + (a.il1 ? ' · the item includes initial lead up to 1 km, so the 1 km lead rate is deducted' : ' · no initial lead in the item, so the full lead rate is added') });
+    c.lr.forEach(x => L(x.t + (x.L ? ' · lead ' + x.L + ' km: Rs ' + f1(x.ch) + (a.il1 ? ' − initial 1 km Rs ' + f1(x.ch1) + ' = net Rs ' + f1(x.net) : '') : ' · lead not entered'), x.u, x.qpu, x.net, x.amt));
+    L('Total lead charges per ' + (a.u || it.unit || 'unit'), '', '', '', c.leadAmt, { tot: 1 });
+  }
+  L('Estimate rate per ' + (a.u || it.unit || 'unit'), '', '', '', c.rate, { tot: 1, fin: 1 });
+  if (it.ovr) R.push({ n: 'You entered your own rate: Rs ' + f1(it.rate) + '. That rate is used in the estimate.', i: 1 });
+  return R;
+}
+function anaTable(it, cls) {
+  const R = anaRows(it), fq = v => v === '' || v == null ? '' : f3(+v), fr = v => v === '' || v == null ? '' : (+v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `<table class="${cls || 'meas ana'}"><thead><tr><th>Particulars</th><th>Unit</th><th>Qty</th><th>Rate, Rs</th><th>Amount, Rs</th></tr></thead><tbody>${R.map(x => x.h ? `<tr class="grp"><td colspan="5">${esc(x.h)}</td></tr>` : `<tr class="${x.tot ? 'tot' : ''}${x.i ? ' miss' : ''}${x.fin ? ' fin' : ''}"><td class="t">${esc(x.n)}</td><td>${esc(x.u || '')}</td><td class="q">${fq(x.q)}</td><td class="q">${fr(x.r)}</td><td class="q">${x.a === '' || x.a == null ? '' : fr(x.a)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------- state ---------- */
+function baseState() {
+  const sec = {}; SECS.forEach(s => sec[s.id] = { inc: true, items: [] });
+  return {
+    v: 3,
+    mat: { cem: 5400, hysd: 59000, str: 58000, plate: 63000, flat: 59000, msGo: 'go', msPct: 50, msand: 727, memo: 'C.Memo No.146/Cement & Steel/T3/August/2026-27, dated 27-10-2026 of the Engineer-in-Chief (PH)' },
+    lead: Object.fromEntries(LM.map(m => [m[0], { src: '', mr: '', ct: '' }])),
+    seigr: Object.fromEntries(SEIG.map(g => [g[0], g[2]])), seigU: 'MT', seigf: Object.fromEntries(SEIG.map(g => [g[0], Math.round(g[4] / g[5] * 10000) / 10000])),
+    proj: { work: 'Repairs to Lift Irrigation Scheme', scheme: 'LI Scheme', source: '', village: '', mandal: '', district: '', division: '', subdiv: '', section: '', ayacut: 0, pumps: '' },
+    np: { kva: '', make: '', srno: '', year: '', hv: '11000', lv: '433', ihv: '', ilv: '', phase: '3', freq: '50', vg: 'Dyn11', imp: '', cool: 'ONAN', tap: '', oil: '', wt: '', std: 'IS 1180', loc: '', cond: '' },
+    sec,
+    tax: { cpohQ: false, gstAuto: true, gst: 18, cess: 1, nac: 0.1, seigAuto: true, seig: 0, dmf: 30, smf: 2, permit: 0.8, gstPermit: false, cont: 0, discom: 0, roundTo: 1000 }
+  };
+}
+function newItem() { return { id: uid(), stage: 'pick', pick: {}, part: '', code: '', desc: '', unit: '', rate: 0, cp: true, ovr: false, src: '', rows: [{ d: '', n: '', l: '', b: '', dp: '' }], q: [] }; }
+const EXAMPLES = {
+  ragadapa: {
+    label: 'Example: repair estimate, Ragadapa-1 LIS',
+    note: 'Ayacut, 3 × 80 HP pumps and the 315 kVA transformer are from the scheme report. Name plate details, measurements, leads and quotation rates are example values to show the flow; replace them with site data.',
+    apply(s) {
+      Object.assign(s.proj, { work: 'Repairs and restoration of Ragadapa-1 Lift Irrigation Scheme on Thungapadu Bandam Vagu near Ragadapa (V), Tripuraram (M), Nalgonda (Dist), T.G.', scheme: 'Ragadapa-1 LIS', source: 'Thungapadu Bandam Vagu', village: 'Ragadapa', mandal: 'Tripuraram', district: 'Nalgonda', division: 'Irrigation Division No.2, Miryalaguda', subdiv: 'Irrigation Sub Division No.3, Tripuraram', ayacut: 1575, pumps: '3 × 80 HP' });
+      Object.assign(s.np, { kva: '315', make: 'Example make', srno: 'Example 12345', year: '2012', ihv: '16.5', ilv: '420', imp: '4.5', tap: 'Off-circuit, ±5% in 2.5% steps', oil: '450', wt: '1650', loc: 'Pump house yard', cond: 'Oil leakage, low BDV (example)' });
+      const sor = (code, rows) => { const x = IDX.find(i => i.c === code); return Object.assign(newItem(), { stage: 'done', part: x.part, code: x.c, desc: x.d, unit: x.u, rate: r1(x.r), src: x.src, k: x.k, rows }); };
+      const R = (d, n, l, b, dp) => ({ d, n: n == null ? '' : String(n), l: l == null ? '' : String(l), b: b == null ? '' : String(b), dp: dp == null ? '' : String(dp) });
+      s.sec.tf.items.push(Object.assign(newItem(), { stage: 'done', part: 'Q', code: 'Quotation', desc: 'Filtration of transformer oil of 315 kVA transformer to restore BDV above 60 kV, including topping up with new oil as required, testing and reporting', unit: 'LS', src: 'Not in SSR', rows: [R('315 kVA transformer at pump house yard', 1)], q: [{ ag: 'Agency A (example)', rate: 38500 }, { ag: 'Agency B (example)', rate: 41000 }, { ag: 'Agency C (example)', rate: 39900 }] }));
+      ['ca80', 'ca40', 'ca20', 'ca10'].forEach(k => s.lead[k] = { src: 'Thettekunta (example)', mr: '39', ct: '' });
+      s.lead.msand = { src: 'Thettekunta (example)', mr: '39', ct: '' };
+      s.lead.sand = { src: 'Ramadugu (example)', mr: '34', ct: '' }; s.lead.sands = { src: 'Ramadugu (example)', mr: '34', ct: '' };
+      s.sec.cn.items.push(sor('IRR-PMW-1-1', [R('Main canal km 0.000 to 1.500, both banks', 2, 1500, 4.5), R('Distributary D-1, km 0.000 to 0.800', 2, 800, 3)]));
+      s.sec.cn.items.push(sor('IRR-CAW-1-1', [R('Silt removal in main canal, km 0.000 to 1.500', 1, 1500, 1.2, 0.3), R('Deduct: lined portion km 0.400 to 0.450', -1, 50, 1.2, 0.3)]));
+      s.sec.cn.items.push(sor('IRR-CAW-7-8', [R('Damaged CC lining, bed, km 0.600 to 0.680', 1, 80, 1.2), R('Damaged CC lining, side slopes', 2, 80, 1.6)]));
+    }
+  },
+  blank: { label: 'Start a new estimate', note: 'Empty estimate. Begin with the project details.', apply() { } }
+};
+
+/* ---------- calculations ---------- */
+function evalNos(s) {
+  s = String(s == null ? '' : s).trim(); if (s === '') return null;
+  const e = s.replace(/[x×X]/g, '*');
+  if (!/^[\d.\s+\-*/()]+$/.test(e)) return NaN;
+  try { const v = Function('"use strict";return (' + e + ')')(); return isFinite(v) ? v : NaN; } catch (er) { return NaN; }
+}
+function num(s) { s = String(s == null ? '' : s).trim(); if (s === '') return null; const v = +s; return isFinite(v) ? v : NaN; }
+function rowQty(r) {
+  const n = evalNos(r.n), l = num(r.l), b = num(r.b), d = num(r.dp);
+  if ([n, l, b, d].some(v => Number.isNaN(v))) return 0;
+  if (n == null && l == null && b == null && d == null) return 0;
+  return r3((n == null ? 1 : n) * (l == null ? 1 : l) * (b == null ? 1 : b) * (d == null ? 1 : d));
+}
+function itemQty(it) { return r3(it.rows.reduce((a, r) => a + rowQty(r), 0)); }
+function quoteInfo(it) {
+  const v = (it.q || []).map((o, i) => ({ i, ag: o.ag, r: +o.rate })).filter(o => o.r > 0);
+  const low = v.length ? v.reduce((a, b) => b.r < a.r ? b : a) : null;
+  return { low, n: v.length };
+}
+function itemRate(it) {
+  if (it.part === 'Q') { const { low } = quoteInfo(it); return low ? r1(low.r) : 0; }
+  if (it.ovr) return r1(it.rate);
+  if (DA[it.code]) { const c = dataCalc(it.code); if (c && c.base > 0) return c.rate; return r1(it.rate); }
+  if (isDirect(it) && it.cp !== false) return r1(it.rate * (1 + CPOH));
+  return r1(it.rate);
+}
+function compute() {
+  DC = {};
+  const secs = SECS.map(s => {
+    const st = S.sec[s.id]; const items = st.inc ? st.items.filter(i => i.stage === 'done') : [];
+    const rows = items.map(it => { const qty = itemQty(it), rate = itemRate(it); return { it, qty, rate, amt: r1(qty * rate) }; });
+    return { s, rows, tot: r1(rows.reduce((a, r) => a + r.amt, 0)) };
+  });
+  // Abstract Part-A: same item from all sections added together
+  const pa = [], pk = {};
+  secs.forEach(s => s.rows.forEach(r => { const it = r.it, key = (it.part === 'Q' ? 'Q|' + it.desc + '|' + it.unit : it.code + '|' + it.desc) + '|' + r.rate; let g = pk[key]; if (!g) { g = pk[key] = { it, code: it.part === 'Q' ? 'Quotation' : it.code, desc: it.desc, unit: it.unit, rate: r.rate, qty: 0, parts: [] }; pa.push(g); } g.qty = r3(g.qty + r.qty); g.parts.push([s.s.t, r.qty]); }));
+  pa.forEach(g => g.amt = r1(g.qty * g.rate));
+  const paTot = r1(pa.reduce((a, g) => a + g.amt, 0)), ecv = Math.round(paTot);
+  // seigniorage statement
+  const sg = []; pa.forEach(g => { if (g.it.part === 'Q' || !DA[g.it.code]) return; const c = dataCalc(g.it.code); SEIG.forEach(([k]) => { const coef = c.seig[k]; if (!(coef > 0)) return; const q = r3(g.qty * coef), mt = r3(q * seigF(k)), rt = +S.seigr[k] || 0; sg.push({ g, k, coef, q, mt, rt, amt: r1(mt * rt) }); }); });
+  const sgTot = r1(sg.reduce((a, x) => a + x.amt, 0)), sgSand = r1(sg.filter(x => !SEIG.find(z => z[0] === x.k)[3]).reduce((a, x) => a + x.amt, 0));
+  const t = S.tax, auto = t.seigAuto !== false;
+  const seig = auto ? Math.round(sgTot) : Math.round(+t.seig || 0), permitBase = auto ? Math.round(sgTot - sgSand) : seig;
+  const ls = [];
+  ls.push(['Labour cess @ ' + t.cess + '% on ECV', Math.round(ecv * t.cess / 100), 1]);
+  ls.push(['NAC @ ' + t.nac + '% on ECV', Math.round(ecv * t.nac / 100), 1]);
+  if (seig) {
+    ls.push(['Seigniorage charges', seig, 1]);
+    ls.push(['DMF @ ' + t.dmf + '% on seigniorage charges', Math.round(seig * t.dmf / 100), 1]);
+    ls.push(['SMF @ ' + t.smf + '% on seigniorage charges', Math.round(seig * t.smf / 100), 1]);
+    ls.push(['Permit fee @ ' + t.permit + ' times seigniorage charges' + (auto ? ' (excluding natural sand)' : ''), Math.round(permitBase * t.permit), 1]);
+  }
+  const lsTot = ls.reduce((a, l) => a + l[1], 0), gstBase = ecv + ls.filter(l => l[2]).reduce((a, l) => a + l[1], 0);
+  const ewAmt = pa.filter(g => g.it.part !== 'Q' && isEarthwork(g.desc)).reduce((a, g) => a + g.amt, 0), ewPct = paTot > 0 ? ewAmt / paTot * 100 : 0;
+  const gstRate = t.gstAuto !== false ? (ewPct > 75 ? 12 : 18) : +t.gst;
+  const gst = Math.round(gstBase * gstRate / 100), cont = Math.round(ecv * t.cont / 100), discom = Math.round(+t.discom || 0);
+  const sub = ecv + lsTot + gst + cont + discom;
+  const total = t.roundTo > 0 ? Math.ceil(sub / t.roundTo) * t.roundTo : Math.round(sub);
+  const quotes = []; secs.forEach(s => s.rows.forEach(r => { if (r.it.part === 'Q') quotes.push(Object.assign({ sec: s.s.t }, r)); }));
+  const pending = SECS.reduce((a, s) => a + (S.sec[s.id].inc ? S.sec[s.id].items.filter(i => i.stage !== 'done').length : 0), 0);
+  const noRate = secs.reduce((a, s) => a + s.rows.filter(r => !(r.rate > 0)).length, 0);
+  return { secs, pa, paTot, ewPct, gstRate, ecv, sg, sgTot, sgSand, seig, permitBase, ls, lsTot, gstBase, gst, cont, discom, misc: total - sub, total, quotes, pending, noRate };
+}
+
+/* ---------- persistence ---------- */
+let S = null, E = null, step = 0, tab = 'abstract';
+const KEY = 'lis-est-v2';
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ S, step, tab })); } catch (e) { } }
+function migrate(o) {
+  const x = deepMerge(baseState(), o);
+  if (o.seigU !== 'MT') { x.seigr = Object.fromEntries(SEIG.map(g => [g[0], g[2]])); x.seigU = 'MT'; }
+  if (o.v !== 3) {
+    x.tax.cpohQ = false; x.v = 3;
+    SECS.forEach(s => (x.sec[s.id].items || []).forEach(it => { if (it.part === 'Q') return; const ix = IDX.find(y => y.c === it.code); if (DA[it.code]) it.ovr = !!(it.rate && ix && ix.r && r1(ix.r) !== r1(it.rate)); else { it.ovr = it.k === 'data'; it.cp = true; } }));
+  }
+  return x;
+}
+function load() { try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.S && (j.S.v === 2 || j.S.v === 3)) { S = migrate(j.S); step = Math.min(j.step || 0, STEPS.length - 1); tab = j.tab || 'abstract'; return true; } } catch (e) { } return false; }
+function deepMerge(a, b) { if (Array.isArray(b)) return b; if (b && typeof b === 'object') { Object.keys(b).forEach(k => { a[k] = (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) ? deepMerge(a[k], b[k]) : b[k]; }); } return a; }
+function applyPreset(k) { S = baseState(); EXAMPLES[k].apply(S); $('#presetNote').textContent = EXAMPLES[k].note; step = 0; recalc(true); }
+function recalc(full) { E = compute(); save(); renderPlate(); renderSummary(); if (full) renderStep(); renderTab(); }
+function soft() { E = compute(); save(); renderPlate(); renderSummary(); renderTab(); renderNavCounts(); const gm = $('#gstmsg'); if (gm) gm.textContent = `GST now: ${E.gstRate}% (earthwork items are ${E.ewPct.toFixed(1)}% of the works value).`; const sm = $('#seigmsg'); if (sm) sm.textContent = `Seigniorage for this estimate: Rs ${f0(E.seig)} · permit fee base (without natural sand): Rs ${f0(E.permitBase)}. The full statement is in the Seigniorage tab below.`; }
+
+/* ---------- wizard ---------- */
+function stepCount(s) { const st = S.sec[s.id]; return st ? st.items.filter(i => i.stage === 'done').length : 0; }
+function renderNav() {
+  $('#steps').innerHTML = STEPS.map((s, i) => { const st = S.sec[s.id]; const n = st ? stepCount(s) : 0; return `<li><button type="button" class="stepbtn${i === step ? ' on' : ''}${st && !st.inc ? ' off' : ''}" data-i="${i}"><span class="sn">${i + 1}</span><span class="st"><b>${esc(s.t)}</b><small data-cnt="${s.id}">${st ? (n ? n + ' item' + (n > 1 ? 's' : '') + ' · Rs ' + f0((E.secs.find(x => x.s.id === s.id) || {}).tot) : 'No items yet') : esc(s.sub)}</small></span></button></li>`; }).join('');
+  $$('.stepbtn').forEach(b => b.onclick = () => { step = +b.dataset.i; renderStep(); save(); $('#form').scrollIntoView({ block: 'nearest' }); });
+}
+function renderNavCounts() { SECS.forEach(s => { const el = $(`[data-cnt="${s.id}"]`); if (!el) return; const n = stepCount(s); el.textContent = n ? n + ' item' + (n > 1 ? 's' : '') + ' · Rs ' + f0((E.secs.find(x => x.s.id === s.id) || {}).tot) : 'No items yet'; }); }
+function fld(path, label, type, o = {}) {
+  const v = path.split('.').reduce((a, k) => a == null ? a : a[k], S); const id = 'f_' + path.replace(/\./g, '_');
+  if (type === 'c') return `<label class="fld chk"><input type="checkbox" id="${id}" data-p="${path}" ${v ? 'checked' : ''}><span>${esc(label)}</span></label>`;
+  return `<label class="fld${o.wide ? ' wide' : ''}" for="${id}"><span class="lb">${esc(label)}${o.u ? ` <i>${esc(o.u)}</i>` : ''}</span><input type="${type === 'n' ? 'number' : 'text'}" ${type === 'n' ? 'inputmode="decimal" step="any" data-n="1"' : ''} id="${id}" data-p="${path}" value="${esc(v)}">${o.h ? `<small class="hint">${esc(o.h)}</small>` : ''}</label>`;
+}
+function renderStep() {
+  renderNav(); const s = STEPS[step], st = S.sec[s.id];
+  let h = `<header class="fhead"><div><p class="eyebrow">Step ${step + 1} of ${STEPS.length}</p><h3>${esc(s.t)}</h3></div>${st ? `<label class="toggle"><input type="checkbox" id="inc_${s.id}" data-inc="${s.id}" ${st.inc ? 'checked' : ''}><span>Include in estimate</span></label>` : ''}</header>`;
+  if (s.id === 'project') h += `<div class="grid">${fld('proj.work', 'Name of work', 't', { wide: 1 })}${fld('proj.scheme', 'Scheme', 't')}${fld('proj.source', 'Water source', 't')}${fld('proj.village', 'Village', 't')}${fld('proj.mandal', 'Mandal', 't')}${fld('proj.district', 'District', 't')}${fld('proj.division', 'Division', 't')}${fld('proj.subdiv', 'Sub-division', 't')}${fld('proj.section', 'Section', 't')}${fld('proj.ayacut', 'Ayacut', 'n', { u: 'acres' })}${fld('proj.pumps', 'Existing pump sets', 't', { h: 'For example 3 × 80 HP' })}</div><p class="msg">This is a repair estimate for an existing scheme, so the hydraulic design inputs are not asked. Go through each component on the left and add the items that need repair or replacement.</p>`;
+  else if (s.id === 'mats') h += matsHTML();
+  else if (s.id === 'taxes') h += `<p class="lede">These follow the model estimate: labour cess and NAC on the ECV; seigniorage worked out from the material quantities of each item (data quantity per unit × total quantity × seigniorage rate); DMF and SMF on seigniorage; permit fee at 0.8 times seigniorage excluding natural sand; then GST on the ECV and all the LS items including the permit fee, and rounding off. Quotation items take the lowest quoted rate without contractor's profit.</p>
+  <div class="grid">${fld('tax.cess', 'Labour cess', 'n', { u: '% of ECV' })}${fld('tax.nac', 'NAC', 'n', { u: '% of ECV' })}${fld('tax.seigAuto', 'Work out seigniorage from the item quantities', 'c')}${S.tax.seigAuto === false ? fld('tax.seig', 'Seigniorage charges (amount)', 'n', { u: 'Rs' }) : ''}${fld('tax.dmf', 'DMF on seigniorage', 'n', { u: '%' })}${fld('tax.smf', 'SMF on seigniorage', 'n', { u: '%' })}${fld('tax.permit', 'Permit fee', 'n', { u: '× seigniorage' })}${fld('tax.gstAuto', 'GST rate as per Finance (WP) Circular Memo No.18232, dt 29.12.2022: 18%, or 12% when earthwork is more than 75% of the value', 'c')}${S.tax.gstAuto === false ? fld('tax.gst', 'GST', 'n', { u: '%' }) : ''}${fld('tax.cont', 'Contingencies', 'n', { u: '% of ECV' })}${fld('tax.discom', 'DISCOM charges', 'n', { u: 'Rs' })}${fld('tax.roundTo', 'Round total up to', 'n', { u: 'Rs' })}</div>
+  ${S.tax.seigAuto === false ? '' : `<h4 class="subh">Seigniorage rates, Rs per metric tonne</h4><p class="muted">Rates from ${SEIG_GO}, printed at the end of the SoR. The data gives quantities in cum, so each material is changed to MT with its own factor from the circular G.O.Ms.No.67 of 2015, which gives the rate per M3 and per MT (metal / stone 75 / 50 = 1.5; murrum / gravel 30 / 20 = 1.5; ordinary sand 40 / 27 = 1.4815 MT per cum). M-sand is grouped with metal in G.O.Ms.No.18, so it takes 1.5.</p><div class="grid">${SEIG.map(([k, l, d, p]) => fld('seigr.' + k, l + (p ? '' : ' (no permit fee)'), 'n', { u: 'Rs / MT' }) + fld('seigf.' + k, 'MT per cum: ' + l, 'n', { u: 'MT / cum' })).join('')}</div><p class="msg" id="gstmsg">GST now: ${E.gstRate}% (earthwork items are ${E.ewPct.toFixed(1)}% of the works value).</p><p class="msg" id="seigmsg">Seigniorage for this estimate: Rs ${f0(E.seig)} · permit fee base (without natural sand): Rs ${f0(E.permitBase)}. The full statement is in the Seigniorage tab below.</p>`}`;
+  else h += (s.id === 'tf' ? npHTML() : '') + `<p class="lede">${s.id === 'tf' ? 'Then add the items for the transformer yard.' : ''} For each item, choose the SSR part, pick the item, and enter the measurements. ${s.id === 'ph' ? 'Pump house items are usually Part-III building works and Part-IV public health items.' : s.id === 'tf' ? 'Electrical items are in Part-III (ELEC codes).' : 'Items here come from Part-I, Part-III and Part-IV.'}</p><div class="items" id="items">${st.items.map((it, i) => itemHTML(s, it, i)).join('')}</div><div class="additem"><button type="button" class="primary" id="addItem">+ Add item</button></div>`;
+  h += `<footer class="fnav"><button type="button" class="ghost" id="prev" ${step === 0 ? 'disabled' : ''}>Back</button><button type="button" class="primary" id="next">${step === STEPS.length - 1 ? 'View estimate' : 'Next: ' + esc(STEPS[step + 1].t)}</button></footer>`;
+  $('#form').innerHTML = h; bindForm();
+}
+function usedLead() { const u = {}; E.pa.forEach(g => { if (g.it.part !== 'Q' && DA[g.it.code]) dataCalc(g.it.code).lr.forEach(x => u[x.k] = 1); }); return u; }
+function leadRow(k) { const m = LM.find(x => x[0] === k), L = leadKm(k), ch = leadCharge(m[2], L), ch1 = L > 0 ? leadCharge(m[2], 1) : 0; return { m, L, ch, ch1, net: Math.max(0, r1(ch - ch1)) }; }
+function matsHTML() {
+  const used = usedLead(), pm = S.mat.pdfMsg || '';
+  return `<p class="lede">1. Upload the latest cement and steel rate letter (PDF) from the Public Health website (Downloads, Cement Steel Rates). The rates are read from it and filled in below. Check them against the letter; you can also type them.</p>
+  <div class="addrow"><label class="primary filebtn">Upload cement &amp; steel rate PDF<input type="file" id="csPdf" accept="application/pdf,.pdf" hidden></label><span class="muted" id="csPdfMsg">${esc(pm || (S.mat.pdfName ? 'Rates from ' + S.mat.pdfName : 'Now filled from C.Memo No.146 dated 27-10-2026 (August 2026).'))}</span></div>
+  <div class="grid">${CSK.map(([k, l, d]) => fld('mat.' + k, l, 'n', { u: 'Rs / tonne', h: 'SoR 2026-27: Rs ' + f0(d) })).join('')}${fld('mat.memo', 'Letter / memo number and date', 't', { wide: 1, h: 'Printed in the data and the lead statement certificate' })}</div>
+  <p class="muted">Cement and steel have no lead: the rates in the letter are delivered at site. They are used only for the rate difference over the SoR rate in each data item. For Category-B reinforcement steel, type the Category-B rate.</p>
+  <p class="lede" style="margin-top:18px">2. Manufactured sand. Wherever sand is in the data of an item, part of it is taken as manufactured sand, as directed in G.O.Ms.No.37, Industries &amp; Commerce (Mines-I), dated 29.05.2018 (natural sand and M-sand 50 : 50), and SoR 2026-27 guideline 3.</p>
+  <div class="msq"><p class="msqh">Wherever sand is in the data, which sand should be used?</p>
+  <label class="msopt"><input type="radio" name="msGo" data-msgo="go" ${S.mat.msGo !== 'nat' ? 'checked' : ''}><span><b>Follow the G.O.: 50% natural sand + 50% manufactured sand</b><small>Half the sand in each data item is taken as M-sand at the M-sand rate below.</small></span></label>
+  <label class="msopt"><input type="radio" name="msGo" data-msgo="nat" ${S.mat.msGo === 'nat' ? 'checked' : ''}><span><b>Full natural sand</b><small>All the sand stays natural sand at the data rate. No M-sand is used.</small></span></label></div>
+  ${S.mat.msGo === 'nat' ? '' : `<div class="grid">${fld('mat.msPct', 'Share of sand taken as M-sand', 'n', { u: '%', h: '50 as per G.O.Ms.No.37' })}${fld('mat.msand', 'M-sand rate (SoR 2026-27 Part-I item 94, crushed stone sand)', 'n', { u: 'Rs / cum' })}</div>`}
+  <p class="lede" style="margin-top:18px">3. Lead chart. For each material, enter the source (quarry) and the lead in km. MR = metalled road, CT = cart track (CT is taken × 1.1, as in the model lead statement). Lead rates are from SoR 2026-27 Zone-III, COM-LDLFT-2 (trucks and tippers, without loading, unloading and idle hire charges); for a lead of 5 km or less the rate for that km is taken from the table. M-sand takes the coarse aggregate rate. Where the item description includes initial lead up to 1 km, the net lead rate (lead rate less the 1 km rate) is added; otherwise the full lead rate is added.</p>
+  <div class="tblwrap"><table class="meas lead"><thead><tr><th>Material</th><th>Source of supply</th><th>MR, km</th><th>CT, km</th><th>Total lead</th><th>Lead rate, Rs</th><th>Initial lead 1 km, Rs</th><th>Net lead rate, Rs</th><th>Unit</th></tr></thead><tbody>${LM.map(([k, t, col, u]) => { const r = S.lead[k] || {}, x = leadRow(k); return `<tr class="${used[k] ? 'used' : ''}"><td class="t">${esc(t)}${used[k] ? ' <span class="chip d">used</span>' : ''}</td><td class="t"><input type="text" data-lead="${k}" data-c="src" id="ls_${k}" value="${esc(r.src || '')}" placeholder="quarry / place"></td><td class="n"><input type="number" inputmode="decimal" data-lead="${k}" data-c="mr" id="lm_${k}" value="${esc(r.mr || '')}"></td><td class="n"><input type="number" inputmode="decimal" data-lead="${k}" data-c="ct" id="lt_${k}" value="${esc(r.ct || '')}"></td><td class="q" id="lk_${k}">${x.L ? x.L + ' km' : '—'}</td><td class="q" id="lc_${k}">${x.L ? f1(x.ch) : '—'}</td><td class="q" id="li_${k}">${x.L ? f1(x.ch1) : '—'}</td><td class="q" id="ln_${k}">${x.L ? f1(x.net) : '—'}</td><td>${esc(u)}</td></tr>`; }).join('')}</tbody></table></div>
+  <p class="muted">Materials marked "used" appear in the data of the items you have added. Leave a lead blank to add no lead for that material.</p>
+  <details class="ana"><summary>SoR 2026-27 Zone-III lead table used</summary><div class="tblwrap"><table class="meas"><thead><tr><th>Lead</th>${Object.keys(LEADT).map(c => `<th>${esc(LCOL[c])}</th>`).join('')}</tr></thead><tbody>${['Up to 1 km', 'Up to 2 km', 'Up to 3 km', 'Up to 4 km', 'Up to 5 km', 'Every km beyond 5 km up to 30 km', 'Every km beyond 30 km'].map((l, i) => `<tr><td class="t">${l}</td>${Object.keys(LEADT).map(c => `<td class="q">${f1(LEADT[c][i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+}
+/* read the cement & steel rate letter (PDF with a text layer) */
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+async function loadPdfJs() {
+  if (window.pdfjsLib) return window.pdfjsLib;
+  await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = PDFJS + 'pdf.min.js'; sc.onload = res; sc.onerror = () => rej(new Error('load')); document.head.appendChild(sc); });
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; return window.pdfjsLib;
+}
+async function pdfLines(buf) {
+  const lib = await loadPdfJs(), doc = await lib.getDocument({ data: buf }).promise, lines = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const tc = await (await doc.getPage(p)).getTextContent(), rows = [];
+    tc.items.forEach(it => { if (!it.str || !it.str.trim()) return; const y = it.transform[5], x = it.transform[4]; let r = rows.find(r => Math.abs(r.y - y) < 4); if (!r) { r = { y, its: [] }; rows.push(r); } r.its.push({ x, s: it.str }); });
+    rows.sort((a, b) => b.y - a.y).forEach(r => lines.push(r.its.sort((a, b) => a.x - b.x).map(i => i.s).join(' ').replace(/\s+/g, ' ').trim()));
+  }
+  return lines;
+}
+function parseRateLetter(lines) {
+  const rate = l => { const m = String(l).match(/(\d{1,3}(?:[.,]\d{3})+|\d{4,6})\s*(?:\/\s*-|\/|[1lI|]\s*-|-\s*\/)/) || String(l).match(/(\d{1,3}(?:,\d{3})+)/); if (!m) return null; const v = +m[1].replace(/[.,]/g, ''); return v >= 1000 && v <= 300000 ? v : null; };
+  const LBL = { cem: /ordinary\s*port\w*\s*cement|\bO\.?P\.?C\b/i, str: /angles|channels|structural/i, flat: /M\.?\s*S\.?\s*flats?/i, plate: /M\.?\s*S\.?\s*plates?/i, hysd: /category\s*-?\s*A\b/i }, OTH = /pozz|slag|category\s*-?\s*B|6\s*r?mm|rods?\b|sheet|wire|pig/i;
+  const find = k => { const re = LBL[k]; for (let i = 0; i < lines.length; i++) if (re.test(lines[i])) { for (const j of [i, i + 1, i - 1, i + 2]) { const l = lines[j]; if (l == null) continue; if (j !== i && (OTH.test(l) || Object.keys(LBL).some(o => o !== k && LBL[o].test(l)))) continue; const v = rate(l.replace(/IS\s*:?\s*2062|2062/gi, '')); if (v) return v; } } return null; };
+  const r = {}; Object.keys(LBL).forEach(k => r[k] = find(k));
+  const all = lines.join(' ');
+  const memo = (all.match(/(C\.?\s*Memo\.?\s*No\.?\s*[^\s].{0,70}?)\s+Dated\s*:?\s*([0-9][0-9.\-\/]{6,10})/i) || []);
+  const month = (all.match(/for\s+the\s+month\s+of\s+([A-Za-z]+\s*-?\s*\d{4})/i) || [])[1];
+  const mno = memo[1] && memo[1].match(/No\.?\s*(\d+\s*\/\s*Cement\s*&\s*Steel\s*\/[A-Za-z0-9]+\s*\/\s*[A-Za-z]+\s*\/\s*\d{4}\s*-\s*\d{2})/i);
+  const dt = memo[2] ? memo[2].replace(/[.\s]+$/, '') : '';
+  return { r, memo: mno ? 'C.Memo No.' + mno[1].replace(/\s+/g, '') + (dt ? ', dated ' + dt : '') : dt ? 'Cement & steel rate letter dated ' + dt + ' (type the C.Memo number)' : '', month };
+}
+async function readRatePdf(file) {
+  const msg = t => { S.mat.pdfMsg = t; const el = $('#csPdfMsg'); if (el) el.textContent = t; save(); };
+  msg('Reading ' + file.name + ' …');
+  let lines;
+  try { lines = await pdfLines(new Uint8Array(await file.arrayBuffer())); }
+  catch (e) { msg(e && e.message === 'load' ? 'The PDF reader could not load (no connection?). Type the rates from the letter.' : 'Could not read this PDF. Type the rates from the letter.'); return; }
+  if (!lines.join('').trim()) { msg(file.name + ' is a scanned image with no text in it, so the rates cannot be read. Type them from the letter.'); return; }
+  const p = parseRateLetter(lines), got = [], miss = [];
+  CSK.forEach(([k, l]) => { if (p.r[k]) { S.mat[k] = p.r[k]; got.push(l.split(/[,(:]/)[0].trim() + ' Rs ' + f0(p.r[k])); } else miss.push(l.split(/[,(:]/)[0].trim()); });
+  if (p.memo || p.month) S.mat.memo = (p.memo || 'Cement & steel rate letter') + (p.month ? ' (rates for ' + p.month.replace(/\s+/g, '') + ')' : '');
+  S.mat.pdfName = file.name;
+  recalc(true);
+  msg(got.length ? 'Read from ' + file.name + ': ' + got.join(', ') + '.' + (miss.length ? ' Not found, please type: ' + miss.join(', ') + '.' : '') + ' Check the figures and the memo number against the letter.' : 'No rates could be found in ' + file.name + '. Type them from the letter.');
+}
+function npHTML() {
+  return `<fieldset class="np"><legend>Transformer name plate</legend>${NP.map(([k, l, u]) => `<label class="fld"><span class="lb">${esc(l)}${u ? ` <i>${esc(u)}</i>` : ''}</span><input type="text" id="np_${k}" data-np="${k}" value="${esc(S.np[k])}"></label>`).join('')}</fieldset>`;
+}
+
+/* ---------- item card ---------- */
+function partChip(p) { return `<span class="chip ${p === 'Q' ? 'q' : 'p'}">${p === 'Q' ? 'Not in SSR' : esc(PARTS[p].t)}</span>`; }
+function itemHTML(s, it, i) {
+  const key = s.id + ':' + i;
+  if (it.stage === 'pick') return `<article class="icard pick" id="card_${it.id}"><div class="ihead"><div><span class="no">Item ${i + 1}</span> <span class="muted">· choose the item</span></div><div class="acts">${it.code ? `<button type="button" class="sm" data-cancel="${key}">Keep previous item</button>` : ''}<button type="button" class="sm danger" data-del="${key}">Remove</button></div></div>${pickerHTML(s, it, i)}</article>`;
+  const qty = itemQty(it), rate = itemRate(it), isQ = it.part === 'Q', hasD = !isQ && DA[it.code] && dataCalc(it.code) && dataCalc(it.code).base > 0, editRate = !isQ && !hasD && (it.k === 'data' || it.k === 'row' || !(it.rate > 0));
+  const qi = isQ ? quoteInfo(it) : null;
+  let meta = '';
+  if (isQ) meta = `<div class="imeta"><label class="wide">Quotation description (write your own)<textarea rows="3" id="qd_${it.id}" data-f="desc" data-k="${key}">${esc(it.desc)}</textarea></label><label>Unit<input type="text" id="u_${it.id}" data-f="unit" data-k="${key}" value="${esc(it.unit)}"></label></div>
+    <div class="tblwrap"><table class="meas qrows"><thead><tr><th>Agency</th><th>Quoted rate excl. GST, Rs</th><th></th></tr></thead><tbody>${it.q.map((o, j) => `<tr><td class="t"><input type="text" id="qa_${it.id}_${j}" data-qa="${key}" data-j="${j}" value="${esc(o.ag)}" placeholder="M/s …"></td><td class="n"><input type="number" inputmode="decimal" id="qr_${it.id}_${j}" data-qr="${key}" data-j="${j}" value="${o.rate || ''}"></td><td>${it.q.length > 1 ? `<button type="button" class="x" data-qdel="${key}" data-j="${j}" aria-label="Remove agency">×</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+    <div class="addrow"><button type="button" class="sm" data-qadd="${key}">+ Add agency</button><span class="muted" id="ql_${it.id}">${qLine(it)}</span></div>`;
+  else meta = `<p class="idesc clamp" id="dsc_${it.id}">${esc(it.desc)}</p>${it.desc.length > 300 ? `<button type="button" class="sm" data-more="${it.id}">Show full description</button>` : ''}${it.am ? `<p class="msg warn2">${esc(it.am)}</p>` : ''}${!isQ ? dataHTML(it) : ''}
+    <div class="imeta">${it.k === 'row' ? `<label class="wide">Description as it will appear (edit to make it read well)<textarea rows="2" data-f="desc" data-k="${key}" id="ed_${it.id}">${esc(it.desc)}</textarea></label>` : ''}<label>Unit${it.k === 'sor' ? `<b>${esc(it.unit)}</b>` : `<input type="text" id="u_${it.id}" data-f="unit" data-k="${key}" value="${esc(it.unit)}">`}</label>${hasD ? `<label>Estimate rate, Rs<b id="rv_${it.id}">${f1(rate)}</b></label><label>Your own rate (optional)<input type="number" inputmode="decimal" id="own_${it.id}" data-own="${key}" value="${it.ovr ? it.rate : ''}" placeholder="leave blank"></label>` : `<label>${isDirect(it) ? 'SoR rate, Rs' : 'Rate, Rs'}${editRate ? `<input type="number" inputmode="decimal" id="r_${it.id}" data-f="rate" data-k="${key}" value="${it.rate || ''}" placeholder="enter rate">` : `<b>${f1(it.rate)}</b>`}</label>${isDirect(it) ? `<label class="cpck"><span><input type="checkbox" data-cp="${key}" id="cp_${it.id}" ${it.cp !== false ? 'checked' : ''}> Add contractor's profit 13.615%</span><b id="rv_${it.id}">Rate used: ${f1(rate)}</b></label>` : ''}`}<span class="muted" style="flex:1 1 200px">${esc(it.src)}</span></div>`;
+  return `<article class="icard${isQ ? ' q' : ''}" id="card_${it.id}"><div class="ihead"><div><span class="no">Item ${i + 1}</span> <span class="code">${esc(isQ ? 'Quotation' : it.code)}</span> ${partChip(it.part)}${it.k === 'data' ? ' <span class="chip d">Data item</span>' : ''}</div><div class="acts"><button type="button" class="sm" data-change="${key}">Change item</button>${i > 0 ? `<button type="button" class="sm" data-up="${key}" aria-label="Move up">↑</button>` : ''}<button type="button" class="sm danger" data-del="${key}">Remove</button></div></div>
+  ${meta}
+  <div class="tblwrap"><table class="meas"><thead><tr><th>#</th><th>Description of measurement</th><th>Nos<br><small>a×b</small></th><th>L</th><th>B</th><th>D</th><th>Qty</th><th></th></tr></thead><tbody>${it.rows.map((r, j) => `<tr><td>${j + 1}</td><td class="t"><input type="text" id="m_${it.id}_${j}_d" data-m="${key}" data-j="${j}" data-c="d" value="${esc(r.d)}" placeholder="e.g. Bed, km 0.600 to 0.680"></td>${['n', 'l', 'b', 'dp'].map(c => `<td class="n"><input type="text" inputmode="decimal" id="m_${it.id}_${j}_${c}" data-m="${key}" data-j="${j}" data-c="${c}" value="${esc(r[c])}"></td>`).join('')}<td class="q" id="mq_${it.id}_${j}">${f3(rowQty(r))}</td><td>${it.rows.length > 1 ? `<button type="button" class="x" data-mdel="${key}" data-j="${j}" aria-label="Remove row">×</button>` : ''}</td></tr>`).join('')}
+  <tr class="tot"><td></td><td>Total</td><td colspan="4"></td><td class="q" id="tq_${it.id}">${f3(qty)} ${esc(it.unit)}</td><td></td></tr></tbody></table></div>
+  <div class="addrow"><button type="button" class="sm" data-madd="${key}">+ Add measurement</button><span id="ta_${it.id}"><b>Amount: Rs ${f1(r1(qty * rate))}</b> <span class="muted">(${f3(qty)} × ${f1(rate)})</span>${!(rate > 0) ? ' <span class="chip warnc">rate needed</span>' : ''}</span></div></article>`;
+}
+function anaHTML(code, cls) {
+  const a = DA[code]; if (!a) return '';
+  const sub = a.ln.reduce((t, l) => t + (+l[4] || 0), 0), oh = sub * 0.13615, dv = a.dv || 1;
+  return `<table class="${cls || 'meas ana'}"><thead><tr><th>Input</th><th>Unit</th><th>Qty</th><th>Rate, Rs</th><th>Amount, Rs</th><th>SoR source</th></tr></thead><tbody>${a.ln.map(l => `<tr${l[3] == null && !(+l[4]) ? ' class="miss"' : ''}><td class="t">${esc(l[0])}</td><td>${esc(l[1])}</td><td class="q">${l[2] === '' ? '' : f3(+l[2])}</td><td class="q">${l[3] == null ? '—' : f1(+l[3])}</td><td class="q">${f1(+l[4] || 0)}</td><td class="t">${esc(l[5])}</td></tr>`).join('')}
+  <tr class="tot"><td colspan="4">Sub total${dv !== 1 ? ' for ' + dv + ' ' + esc(a.u) : ''}</td><td class="q">${f1(sub)}</td><td></td></tr><tr><td colspan="4">Add CP & OH @ 13.615%</td><td class="q">${f1(oh)}</td><td></td></tr><tr class="tot"><td colspan="4">Rate per ${esc(a.u || 'unit')}${dv !== 1 ? ' (÷ ' + dv + ')' : ''}</td><td class="q">${f1(r1((sub + oh) / dv))}</td><td></td></tr></tbody></table>`;
+}
+function dataHTML(it) {
+  const a = DA[it.code], c = a ? dataCalc(it.code) : null;
+  if (!a && !isDirect(it)) return '';
+  const miss = a && (a.fl || []).length ? `<p class="msg warn2">Not in SoR 2026-27 and left out of the rate: ${esc(a.fl.join('; '))}. Add their cost to the rate if they apply.</p>` : '';
+  const ld = c && c.lr.some(x => !x.L) ? `<p class="muted">Leads not entered yet for: ${esc(c.lr.filter(x => !x.L).map(x => x.t).join(', '))}. Enter them in the step "Cement, steel &amp; leads".</p>` : '';
+  return `${miss}${a && a.nt ? `<p class="msg">${esc(a.nt)}</p>` : ''}<details class="ana"><summary>${a ? 'Data (rate analysis) with latest cement / steel rates and lead charges' : "Data: SoR rate + contractor's profit"}</summary><div class="tblwrap" id="an_${it.id}">${anaTable(it)}</div>${ld}<p class="muted">Seigniorage is not in the data rate (SoR guideline 7); it is worked out in LS items.</p></details>`;
+}
+function qLine(it) { const qi = quoteInfo(it); return qi.low ? `Lowest: Rs ${f1(qi.low.r)} by ${esc(qi.low.ag || 'agency ' + (qi.low.i + 1))}` : 'Enter at least the least quoted agency and rate.'; }
+
+/* ---------- picker ---------- */
+function pickerHTML(s, it, i) {
+  const p = it.pick, key = s.id + ':' + i;
+  let h = `<p class="ask">1. Which part of the SSR is this item from?</p><div class="parts">${s.parts.concat(['Q']).map(k => `<button type="button" class="${p.part === k ? 'on' : ''}" data-part="${key}" data-v="${k}"><b>${PARTS[k].t}</b><small>${PARTS[k].s}</small></button>`).join('')}</div>`;
+  if (p.part === 'I') {
+    h += `<p class="ask">2. Which chapter?</p><div class="parts">${Object.keys(DB.chap).map(c => `<button type="button" class="${p.chap === c ? 'on' : ''}" data-chap="${key}" data-v="${c}"><b>${c === 'MWRK' ? 'COM-MWRK' : c}</b><small>${esc(DB.chap[c])}</small></button>`).join('')}</div>`;
+    if (p.chap) {
+      const hs = p1Heads(p.chap);
+      h += `<p class="ask">3. Which sub-heading?</p><div class="heads">${hs.map(hd => `<button type="button" class="${p.head === hd ? 'on' : ''}" data-head="${key}" data-v="${hd}"><b>${hd.replace('IRR-', '')}</b>${esc(cap(DB.heads[hd] || ''))} <span class="muted">(${p1Items(hd).length})</span></button>`).join('')}</div>`;
+      if (p.head) h += `<p class="ask">4. Select the item</p>` + listHTML(p1Items(p.head), key);
+    }
+  } else if (p.part === 'III' || p.part === 'IV' || p.part === 'II') {
+    const filt = p.part === 'III' ? `<select id="kf_${it.id}" data-kf="${key}" aria-label="Look in"><option value="all">All Part-III</option><option value="C"${p.filt === 'C' ? ' selected' : ''}>Civil SoR</option><option value="P"${p.filt === 'P' ? ' selected' : ''}>Plumbing SoR</option><option value="E"${p.filt === 'E' ? ' selected' : ''}>Electrical SoR</option><option value="D"${p.filt === 'D' ? ' selected' : ''}>Building data items</option></select>` : p.part === 'IV' ? `<select id="kf_${it.id}" data-kf="${key}" aria-label="Look in"><option value="all">All Part-IV</option><option value="R"${p.filt === 'R' ? ' selected' : ''}>SoR rate rows</option><option value="D"${p.filt === 'D' ? ' selected' : ''}>Public Health data items</option></select>` : '';
+    h += `<p class="ask">2. Enter key words of the item description, then press Enter</p><div class="kw"><input type="search" id="kw_${it.id}" data-kw="${key}" value="${esc(p.q || '')}" placeholder="${p.part === 'III' ? 'e.g. earthing GI pipe, LT cable 3.5 core, vitrified tiles' : p.part === 'IV' ? 'e.g. sluice valve 300, DI K9, air valve' : 'e.g. mason, crane, cement'}">${filt}<button type="button" class="sm" data-go="${key}">Search</button></div>`;
+    if (p.ran) {
+      const res = kwSearch(p.part, p.q || '', p.filt);
+      if (!res.length) h += `<p class="msg warn2">No item in the uploaded ${PARTS[p.part].t} SSR / SoR data matches "${esc(p.q)}". Enter more details of the item, or try other words. If this type of item is not in the SSR, make it a quotation item.</p><div class="addrow"><button type="button" class="sm" data-toq="${key}">Make it a quotation item</button></div>`;
+      else {
+        h += `<p class="muted" style="margin:8px 0 4px">${res.length > 60 ? `${res.length} items match. Showing the first 60. Add more words to narrow it down.` : res.length + ' matching item' + (res.length > 1 ? 's' : '') + '.'} Not the right item? <button type="button" class="sm" data-toq="${key}">Make it a quotation item</button></p>` + listHTML(res.slice(0, 60), key);
+      }
+    }
+  } else if (p.part === 'Q') {
+    h += `<p class="msg">This item is not in the SSR. It will be marked "Not in SSR". Write the description and enter the least quoted agency rate on the next screen.</p><div class="addrow"><button type="button" class="primary" data-toq="${key}">Continue as quotation item</button></div>`;
+  }
+  return h;
+}
+function colLabels(x) { const m = (x.ctx || '').match(/\[([^\]]*)\]\s*$/); if (!m) return null; const t = m[1].match(/PN\s?\d+|K\s?\d+|NP\s?-?\s?\d|Class\s?[A-Z0-9]+|CLASS\s?[A-Z0-9]+/g); return t && t.length === x.vals.length ? t : null; }
+function cap(s) { return s ? s.charAt(0) + s.slice(1).toLowerCase() : ''; }
+function listHTML(arr, key) {
+  return `<div class="plist">${arr.map(x => {
+    const ix = IDX.indexOf(x);
+    if (x.k === 'row') { const cl = colLabels(x); return `<div class="pitem"><div><span class="c">${esc(x.c)}</span><p>${esc(x.d)}</p><div class="vals">${x.vals.map((v, j) => `<button type="button" class="sm" data-sel="${key}" data-x="${ix}" data-vj="${j}">${cl ? esc(cl[j]) + ': ' : ''}Use Rs ${f1(v)}</button>`).join('')}</div></div><div></div></div>`; }
+    return `<div class="pitem"><div><span class="c">${esc(x.c)}</span><span class="m">${esc(x.u || '')}${x.r ? ' · Rs ' + f1(x.r) : ' · rate to be entered'}</span><p>${esc(x.d.length > 420 ? x.d.slice(0, 420) + '…' : x.d)}</p>${x.am ? `<p class="muted">${esc(x.am)}</p>` : ''}</div><button type="button" class="sm" data-sel="${key}" data-x="${ix}">Select</button></div>`;
+  }).join('')}</div>`;
+}
+
+/* ---------- binding ---------- */
+function itemAt(key) { const [sid, i] = key.split(':'); return { sid, i: +i, it: S.sec[sid].items[+i] }; }
+function bindForm() {
+  $$('#form [data-p]').forEach(el => el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', () => {
+    const ks = el.dataset.p.split('.'); let o = S; ks.slice(0, -1).forEach(k => o = o[k]);
+    o[ks[ks.length - 1]] = el.type === 'checkbox' ? el.checked : el.dataset.n ? (el.value === '' ? 0 : +el.value) : el.value;
+    soft();
+  }));
+  $$('#form [data-inc]').forEach(el => el.onchange = () => { S.sec[el.dataset.inc].inc = el.checked; soft(); renderNav(); });
+  $$('#form [data-msgo]').forEach(el => el.onchange = () => { S.mat.msGo = el.dataset.msgo; DC = {}; recalc(true); });
+  $$('#form [data-np]').forEach(el => el.oninput = () => { S.np[el.dataset.np] = el.value; soft(); });
+  const ai = $('#addItem'); if (ai) ai.onclick = () => { const sid = STEPS[step].id; S.sec[sid].items.push(newItem()); recalc(true); const it = S.sec[sid].items[S.sec[sid].items.length - 1]; const c = $('#card_' + it.id); if (c) c.scrollIntoView({ block: 'center' }); };
+  $$('[data-del]').forEach(b => b.onclick = () => { const { sid, i } = itemAt(b.dataset.del); S.sec[sid].items.splice(i, 1); recalc(true); });
+  $$('[data-up]').forEach(b => b.onclick = () => { const { sid, i } = itemAt(b.dataset.up); const a = S.sec[sid].items; [a[i - 1], a[i]] = [a[i], a[i - 1]]; recalc(true); });
+  $$('[data-change]').forEach(b => b.onclick = () => { const { it } = itemAt(b.dataset.change); it.stage = 'pick'; it.pick = { part: it.part === 'Q' ? '' : it.part }; recalc(true); });
+  $$('[data-cancel]').forEach(b => b.onclick = () => { const { it } = itemAt(b.dataset.cancel); it.stage = 'done'; recalc(true); });
+  $$('[data-part]').forEach(b => b.onclick = () => { const { it } = itemAt(b.dataset.part); it.pick = { part: b.dataset.v }; rerenderCard(b.dataset.part, true); });
+  $$('[data-chap]').forEach(b => b.onclick = () => { const { it } = itemAt(b.dataset.chap); it.pick.chap = b.dataset.v; it.pick.head = ''; rerenderCard(b.dataset.chap); });
+  $$('[data-head]').forEach(b => b.onclick = () => { const { it } = itemAt(b.dataset.head); it.pick.head = b.dataset.v; rerenderCard(b.dataset.head); });
+  $$('[data-kw]').forEach(el => {
+    el.oninput = () => { const { it } = itemAt(el.dataset.kw); it.pick.q = el.value; save(); };
+    el.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const { it } = itemAt(el.dataset.kw); it.pick.q = el.value; it.pick.ran = true; rerenderCard(el.dataset.kw, true); } };
+  });
+  $$('[data-go]').forEach(b => b.onclick = () => { const { it } = itemAt(b.dataset.go); const inp = $('#kw_' + it.id); it.pick.q = inp ? inp.value : it.pick.q; it.pick.ran = true; rerenderCard(b.dataset.go, true); });
+  $$('[data-kf]').forEach(el => el.onchange = () => { const { it } = itemAt(el.dataset.kf); it.pick.filt = el.value; rerenderCard(el.dataset.kf, true); });
+  $$('[data-sel]').forEach(b => b.onclick = () => {
+    const { it } = itemAt(b.dataset.sel); const x = IDX[+b.dataset.x];
+    Object.assign(it, { stage: 'done', part: x.part, code: x.c, k: x.k, src: x.src, ins: x.ins || '', am: x.am || '', ovr: false, cp: true });
+    if (x.k === 'row') { const j = +b.dataset.vj, v = x.vals[j], cl = colLabels(x); it.desc = x.d + (cl ? ' (' + cl[j] + ')' : x.vals.length > 1 ? ' (column ' + (j + 1) + ')' : ''); it.unit = x.u; it.rate = r1(v); }
+    else { it.desc = x.d; it.unit = x.u || it.unit || ''; it.rate = x.k === 'data' ? (x.r ? r1(x.r) : (it.rate && it.code === x.c ? it.rate : 0)) : r1(x.r); if (x.k === 'data' && !x.r) it.ovr = true; }
+    recalc(true); focusFirst(it);
+  });
+  $$('[data-toq]').forEach(b => b.onclick = () => { const { it } = itemAt(b.dataset.toq); Object.assign(it, { stage: 'done', part: 'Q', code: 'Quotation', k: 'q', src: 'Not in SSR', desc: it.part === 'Q' ? it.desc : (it.pick.q ? 'Supply / execution of ' + it.pick.q + ' (describe fully: make, size, rating and scope)' : ''), unit: it.unit || 'No', ins: '', am: '' }); if (!it.q || !it.q.length) it.q = [{ ag: '', rate: 0 }]; recalc(true); const t = $('#qd_' + it.id); if (t) t.focus(); });
+  $$('[data-more]').forEach(b => b.onclick = () => { const p = $('#dsc_' + b.dataset.more); p.classList.toggle('clamp'); b.textContent = p.classList.contains('clamp') ? 'Show full description' : 'Show less'; });
+  // item fields
+  $$('[data-f]').forEach(el => el.oninput = () => { const { it } = itemAt(el.dataset.k); const f = el.dataset.f; it[f] = f === 'rate' ? (el.value === '' ? 0 : r1(+el.value)) : el.value; updCard(el.dataset.k); soft(); });
+  $$('[data-own]').forEach(el => el.oninput = () => { const { it } = itemAt(el.dataset.own); if (el.value === '') { it.ovr = false; } else { it.ovr = true; it.rate = r1(+el.value); } updCard(el.dataset.own); soft(); });
+  $$('[data-cp]').forEach(el => el.onchange = () => { const { it } = itemAt(el.dataset.cp); it.cp = el.checked; updCard(el.dataset.cp); soft(); });
+  $$('[data-lead]').forEach(el => el.oninput = () => { const k = el.dataset.lead, c = el.dataset.c; S.lead[k] = S.lead[k] || { src: '', mr: '', ct: '' }; S.lead[k][c] = el.value; const x = leadRow(k); [['lk_', x.L ? x.L + ' km' : '—'], ['lc_', x.L ? f1(x.ch) : '—'], ['li_', x.L ? f1(x.ch1) : '—'], ['ln_', x.L ? f1(x.net) : '—']].forEach(([p, v]) => { const o = $('#' + p + k); if (o) o.textContent = v; }); soft(); });
+  const cp = $('#csPdf'); if (cp) cp.onchange = e => { const f = e.target.files[0]; if (f) readRatePdf(f); e.target.value = ''; };
+  // measurements
+  $$('[data-m]').forEach(el => el.oninput = () => { const { it } = itemAt(el.dataset.m); const r = it.rows[+el.dataset.j]; r[el.dataset.c] = el.value; if (el.dataset.c !== 'd') { const bad = el.dataset.c === 'n' ? Number.isNaN(evalNos(el.value)) : Number.isNaN(num(el.value)); el.classList.toggle('bad', bad); } $('#mq_' + it.id + '_' + el.dataset.j).textContent = f3(rowQty(r)); updCard(el.dataset.m); soft(); });
+  $$('[data-madd]').forEach(b => b.onclick = () => { const { it } = itemAt(b.dataset.madd); it.rows.push({ d: '', n: '', l: '', b: '', dp: '' }); recalc(true); const el = $(`#m_${it.id}_${it.rows.length - 1}_d`); if (el) el.focus(); });
+  $$('[data-mdel]').forEach(b => b.onclick = () => { const { it } = itemAt(b.dataset.mdel); it.rows.splice(+b.dataset.j, 1); recalc(true); });
+  // quotations
+  $$('[data-qa]').forEach(el => el.oninput = () => { const { it } = itemAt(el.dataset.qa); it.q[+el.dataset.j].ag = el.value; updCard(el.dataset.qa); soft(); });
+  $$('[data-qr]').forEach(el => el.oninput = () => { const { it } = itemAt(el.dataset.qr); it.q[+el.dataset.j].rate = el.value === '' ? 0 : +el.value; updCard(el.dataset.qr); soft(); });
+  $$('[data-qadd]').forEach(b => b.onclick = () => { const { it } = itemAt(b.dataset.qadd); it.q.push({ ag: '', rate: 0 }); recalc(true); });
+  $$('[data-qdel]').forEach(b => b.onclick = () => { const { it } = itemAt(b.dataset.qdel); it.q.splice(+b.dataset.j, 1); recalc(true); });
+  const pv = $('#prev'); if (pv) pv.onclick = () => { if (step > 0) { step--; renderStep(); save(); } };
+  const nx = $('#next'); if (nx) nx.onclick = () => { if (step < STEPS.length - 1) { step++; renderStep(); save(); $('#form').scrollIntoView({ block: 'nearest' }); } else $('#output').scrollIntoView({ behavior: 'smooth' }); };
+}
+function focusFirst(it) { const el = $(`#m_${it.id}_0_d`); if (el) { el.closest('.icard').scrollIntoView({ block: 'nearest' }); el.focus(); } }
+function rerenderCard(key, focusKw) {
+  const { sid, i, it } = itemAt(key); const s = SECS.find(x => x.id === sid); const c = $('#card_' + it.id);
+  const tmp = document.createElement('div'); tmp.innerHTML = itemHTML(s, it, i); c.replaceWith(tmp.firstElementChild); bindForm(); save();
+  if (focusKw) { const k = $('#kw_' + it.id); if (k) { k.focus(); const v = k.value; k.value = ''; k.value = v; } }
+}
+function updCard(key) {
+  const { it } = itemAt(key); const qty = itemQty(it), rate = itemRate(it);
+  const tq = $('#tq_' + it.id); if (tq) tq.textContent = f3(qty) + ' ' + (it.unit || '');
+  const ta = $('#ta_' + it.id); if (ta) ta.innerHTML = `<b>Amount: Rs ${f1(r1(qty * rate))}</b> <span class="muted">(${f3(qty)} × ${f1(rate)})</span>${!(rate > 0) ? ' <span class="chip warnc">rate needed</span>' : ''}`;
+  const ql = $('#ql_' + it.id); if (ql) ql.innerHTML = qLine(it);
+  const rv = $('#rv_' + it.id); if (rv) rv.textContent = (isDirect(it) && !DA[it.code] ? 'Rate used: ' : '') + f1(rate);
+  const an = $('#an_' + it.id); if (an) { DC = {}; an.innerHTML = anaTable(it); }
+}
+
+/* ---------- summary & plate ---------- */
+function renderSummary() {
+  $('#summary').innerHTML = `<p class="eyebrow">Estimate amount</p><p class="big">Rs ${lakh(E.total)} <span>lakhs</span></p>
+  <dl class="kv tight">${E.secs.filter(s => s.rows.length).map(s => `<div><dt>${esc(s.s.t)}</dt><dd>${f0(s.tot)}</dd></div>`).join('') || '<div><dt>No items yet</dt><dd></dd></div>'}<div class="sum"><dt>ECV</dt><dd>${f0(E.ecv)}</dd></div><div><dt>LS items</dt><dd>${f0(E.lsTot)}</dd></div><div><dt>GST ${E.gstRate}%</dt><dd>${f0(E.gst)}</dd></div>${E.cont ? `<div><dt>Contingencies</dt><dd>${f0(E.cont)}</dd></div>` : ''}${E.discom ? `<div><dt>DISCOM charges</dt><dd>${f0(E.discom)}</dd></div>` : ''}<div><dt>Rounding</dt><dd>${f0(E.misc)}</dd></div><div class="sum"><dt>Total</dt><dd>${f0(E.total)}</dd></div></dl>
+  ${E.noRate ? `<p class="chip warnc block">${E.noRate} item${E.noRate > 1 ? 's' : ''} without a rate</p>` : ''}${E.pending ? `<p class="chip warnc block">${E.pending} item${E.pending > 1 ? 's' : ''} not yet chosen</p>` : ''}`;
+}
+function renderPlate() {
+  const n = E.secs.reduce((a, s) => a + s.rows.length, 0);
+  $('#plate').innerHTML = `<table><tbody>
+  <tr><th>Scheme</th><td>${esc(S.proj.scheme)}</td><th>Ayacut</th><td>${S.proj.ayacut ? f0(S.proj.ayacut) + ' ac' : '—'}</td></tr>
+  <tr><th>Pump sets</th><td>${esc(S.proj.pumps || '—')}</td><th>Transformer</th><td>${S.np.kva ? esc(S.np.kva) + ' kVA' : '—'}</td></tr>
+  <tr><th>Items</th><td>${n}</td><th>Quotation items</th><td>${E.quotes.length}</td></tr>
+  <tr><th>ECV</th><td>Rs ${f0(E.ecv)}</td><th>GST</th><td>Rs ${f0(E.gst)}</td></tr>
+  <tr class="amt"><th>Estimate</th><td colspan="3">Rs ${lakh(E.total)} lakhs</td></tr></tbody></table>`;
+}
+
+/* ---------- output tabs ---------- */
+const TABS = [['abstract', 'General abstract'], ['parta', 'Abstract Part-A'], ['subabs', 'Section-wise abstract'], ['detailed', 'Detailed estimate'], ['data', 'Data'], ['lead', 'Lead statement'], ['seig', 'Seigniorage'], ['comparative', 'Comparative statement'], ['plate', 'Transformer name plate'], ['library', 'Rate library']];
+function renderTabs() { $('#tabs').innerHTML = TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-t="${k}">${l}</button>`).join(''); $$('#tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; renderTabs(); renderTab(); save(); }); }
+function hdr(t) { return `<div class="dochead"><p>GOVERNMENT OF TELANGANA · IRRIGATION & CAD DEPARTMENT</p><h3>${esc(t)}</h3><p class="work">${esc(S.proj.work)}</p></div>`; }
+function renderTab() {
+  const o = $('#out'); if (!o) return;
+  const f = { abstract: tAbstract, parta: tPartA, subabs: tSubAbs, detailed: tDetailed, comparative: tComparative, data: tData, lead: tLead, seig: tSeig, plate: tPlate, library: tLibrary }[tab] || tAbstract;
+  const keep = tab === 'library' && $('#libq2') ? $('#libq2').value : null;
+  if (tab === 'library' && keep != null) return; // do not wipe the search while typing elsewhere
+  o.innerHTML = f(); if (tab === 'library') bindLibrary();
+}
+function tAbstract() {
+  let rows = `<tr><td>A</td><td>Cost of works as per Abstract Part-A (all components)</td><td class="num">${f1(E.paTot)}</td></tr><tr class="sum"><td></td><td>Or say estimated contract value (ECV)</td><td class="num">${f0(E.ecv)}</td></tr><tr class="grp"><td></td><td colspan="2">LS ITEMS</td></tr>`;
+  E.ls.forEach((l, i) => rows += `<tr><td>${i + 1}</td><td>${esc(l[0])}</td><td class="num">${f0(l[1])}</td></tr>`);
+  rows += `<tr><td></td><td>Provision for GST @ ${E.gstRate}% on (ECV + all LS items including permit fee)</td><td class="num">${f0(E.gst)}</td></tr>`;
+  if (E.cont) rows += `<tr><td></td><td>Contingencies @ ${S.tax.cont}%</td><td class="num">${f0(E.cont)}</td></tr>`;
+  if (E.discom) rows += `<tr><td></td><td>DISCOM charges</td><td class="num">${f0(E.discom)}</td></tr>`;
+  rows += `<tr><td></td><td>Miscellaneous and rounding off</td><td class="num">${f0(E.misc)}</td></tr><tr class="sum big"><td></td><td>Total cost of the estimate</td><td class="num">${f0(E.total)}</td></tr>`;
+  return hdr('GENERAL ABSTRACT') + `<div class="tblwrap"><table class="doc"><thead><tr><th>S.No</th><th>Description</th><th>Amount (Rs)</th></tr></thead><tbody>${rows}</tbody></table></div><p class="muted">Amount in lakhs: Rs ${lakh(E.total)}. Rates: SoR 2026-27 Zone-III data, with the cement and steel rates and lead charges you entered.</p>`;
+}
+function tPartA() {
+  const rows = E.pa.map((g, n) => `<tr><td>${n + 1}</td><td class="code">${esc(g.code)}${g.it.part === 'Q' ? '<span class="chip q">Not in SSR</span>' : ''}</td><td class="desc">${esc(g.desc)}${g.parts.length > 1 ? `<small class="muted">Quantity from: ${g.parts.map(p => esc(p[0]) + ' ' + f3(p[1])).join(' + ')}</small>` : `<small class="muted">${esc(g.parts[0][0])}</small>`}</td><td class="num">${f3(g.qty)}</td><td>${esc(g.unit)}</td><td class="num">${g.rate ? f1(g.rate) : '<span class="chip warnc">rate needed</span>'}</td><td class="num">${f1(g.amt)}</td></tr>`).join('');
+  return hdr('ABSTRACT ESTIMATE · PART-A') + `<div class="tblwrap"><table class="doc"><thead><tr><th>S.No</th><th>Item code</th><th>Description of work</th><th>Qty</th><th>Unit</th><th>Rate (Rs)</th><th>Amount (Rs)</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="muted">No items added yet.</td></tr>'}<tr class="sub"><td colspan="6">Total</td><td class="num">${f1(E.paTot)}</td></tr><tr class="sum"><td colspan="6">Or say ECV</td><td class="num">${f0(E.ecv)}</td></tr></tbody></table></div><p class="muted">The same item from different components is added into one quantity. The rate is the estimate rate from the Data tab.</p>`;
+}
+function tSubAbs() {
+  let rows = '', n = 0;
+  E.secs.forEach(s => { if (!s.rows.length) return; rows += `<tr class="grp"><td colspan="7">${esc(s.s.t.toUpperCase())}</td></tr>`; s.rows.forEach(r => { n++; const it = r.it; rows += `<tr><td>${n}</td><td class="code">${esc(it.part === 'Q' ? 'Quotation' : it.code)}${it.part === 'Q' ? '<span class="chip q">Not in SSR</span>' : ''}</td><td class="desc">${esc(it.desc)}${it.part === 'Q' ? `<small class="muted">${quoteInfo(it).low ? 'Lowest quotation: ' + esc(quoteInfo(it).low.ag || '') : 'Rates awaited'}</small>` : ''}</td><td class="num">${f3(r.qty)}</td><td>${esc(it.unit)}</td><td class="num">${r.rate ? f1(r.rate) : '<span class="chip warnc">rate needed</span>'}</td><td class="num">${f1(r.amt)}</td></tr>`; }); rows += `<tr class="sub"><td colspan="6">Total: ${esc(s.s.t)}</td><td class="num">${f1(s.tot)}</td></tr>`; });
+  return hdr('SECTION-WISE ABSTRACT') + `<div class="tblwrap"><table class="doc"><thead><tr><th>S.No</th><th>Item code</th><th>Description of work</th><th>Qty</th><th>Unit</th><th>Rate (Rs)</th><th>Amount (Rs)</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="muted">No items added yet.</td></tr>'}<tr class="sum"><td colspan="6">Total of all components</td><td class="num">${f1(E.secs.reduce((a, s) => a + s.tot, 0))}</td></tr></tbody></table></div><p class="muted">For the ECV, see Abstract Part-A, where the same item from all components is added together.</p>`;
+}
+function tDetailed() {
+  let rows = '', n = 0;
+  E.secs.forEach(s => { if (!s.rows.length) return; rows += `<tr class="grp"><td colspan="8">${esc(s.s.t.toUpperCase())}</td></tr>`; s.rows.forEach(r => { n++; const it = r.it; rows += `<tr class="ih"><td>${n}</td><td class="code">${esc(it.part === 'Q' ? 'Quotation' : it.code)}</td><td colspan="6" class="desc">${esc(it.desc)}</td></tr>`; it.rows.forEach(m => { const q = rowQty(m); if (!q && !m.d) return; rows += `<tr><td></td><td></td><td class="mdesc">${esc(m.d)}</td><td class="num">${esc(m.n)}</td><td class="num">${esc(m.l)}</td><td class="num">${esc(m.b)}</td><td class="num">${esc(m.dp)}</td><td class="num">${f3(q)}</td></tr>`; }); rows += `<tr class="sub"><td></td><td></td><td>Total</td><td colspan="4"></td><td class="num">${f3(r.qty)} ${esc(it.unit)}</td></tr>`; }); });
+  return hdr('DETAILED ESTIMATE') + `<div class="tblwrap"><table class="doc det"><thead><tr><th>S.No</th><th>Code</th><th>Description / measurement</th><th>Nos</th><th>L</th><th>B</th><th>D</th><th>Qty</th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="muted">No items added yet.</td></tr>'}</tbody></table></div>`;
+}
+function agencyList() { const a = []; E.quotes.forEach(q => q.it.q.forEach(o => { const nm = (o.ag || '').trim(); if (nm && !a.includes(nm)) a.push(nm); })); return a; }
+function tComparative() {
+  if (!E.quotes.length) return hdr('COMPARATIVE STATEMENT') + '<p class="muted">No quotation items in this estimate.</p>';
+  const ag = agencyList();
+  const rows = E.quotes.map((q, n) => { const qi = quoteInfo(q.it); return `<tr><td>${n + 1}</td><td class="desc">${esc(q.it.desc)}<small class="muted">${esc(q.sec)}</small></td><td class="num">${f3(q.qty)}</td><td>${esc(q.it.unit)}</td>${ag.map(a => { const o = q.it.q.find(o => (o.ag || '').trim() === a); const isL = qi.low && (q.it.q[qi.low.i].ag || '').trim() === a; return `<td class="num${isL ? ' l1' : ''}">${o && +o.rate ? f1(o.rate) : '—'}</td>`; }).join('')}<td class="num">${qi.low ? f1(qi.low.r) : '—'}</td><td class="num">${f1(q.rate)}</td></tr>`; }).join('');
+  return hdr('COMPARATIVE STATEMENT OF QUOTATIONS') + `<div class="tblwrap"><table class="doc"><thead><tr><th>S.No</th><th>Description of item</th><th>Qty</th><th>Unit</th>${ag.map(a => `<th>Quoted rate excl. GST<small>${esc(a)}</small></th>`).join('')}<th>Lowest rate</th><th>Rate adopted${S.tax.cpohQ ? '<small>with CP & OH 13.615%</small>' : ''}</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">The item-wise lowest quoted rate is adopted in the estimate${S.tax.cpohQ ? ', with contractor\'s profit and overheads @ 13.615% as per SoR 2026-27 guideline' : ''}.</p>`;
+}
+function dataTitle(g) { const it = g.it; return it.part === 'Q' ? 'Quotation item (Not in SSR)' : DA[it.code] && dataCalc(it.code).base > 0 ? (it.part === 'I' ? 'Standard Data 2026-27 Part-I' : it.part === 'III' ? 'Standard Data Part-III Buildings' : 'Standard Data Part-IV Public Health') : isDirect(it) ? 'Direct SoR rate + contractor\'s profit' : 'SoR 2026-27 rate'; }
+function tData() {
+  if (!E.pa.length) return hdr('DATA') + '<p class="muted">No items added yet.</p>';
+  return hdr('DATA (RATE ANALYSIS) · SoR 2026-27 ZONE-III') + E.pa.map((g, i) => `<section class="datablk"><h4>Data ${i + 1} · ${esc(g.code)} <span class="muted">· ${esc(dataTitle(g))}</span></h4><p class="desc">${esc(g.desc)}</p><div class="tblwrap">${anaTable(g.it, 'doc ana')}</div></section>`).join('') + `<p class="muted">Labour, material and hire rates: SoR 2026-27 Zone-III. Cement and steel: ${S.mat.memo ? esc(S.mat.memo) : 'rates entered in the step Cement, steel &amp; leads'}. Seigniorage is not in the data; it is in the LS items.</p>`;
+}
+function tLead() {
+  const used = usedLead(), rows = LM.filter(m => used[m[0]] || leadKm(m[0])).map((m, i) => { const r = S.lead[m[0]] || {}, x = leadRow(m[0]), t = LEADT[m[2]]; return `<tr><td>${i + 1}</td><td class="t">${esc(m[1])}</td><td>${esc(r.src || '')}</td><td class="num">${r.mr || 0}</td><td class="num">${r.ct || 0}</td><td class="num">${x.L || '—'}</td><td class="num">${x.L ? f1(x.ch) : '—'}</td><td class="num">${x.L ? f1(x.ch1) : '—'}</td><td class="num">${x.L ? f1(x.net) : '—'}</td><td>${esc(m[3])}</td><td class="num">${x.L && x.L <= 5 ? f1(t[x.L - 1]) : f1(t[4])}</td><td class="num">${f1(t[5])}</td><td class="num">${f1(t[6])}</td></tr>`; }).join('');
+  const cs = CSK.map(([k, l, d], i) => `<tr><td>${i + 1}</td><td class="t">${esc(l)}</td><td class="num">${f0(d)}</td><td class="num">${f0(S.mat[k])}</td><td>tonne</td></tr>`).join('');
+  return hdr('LEAD STATEMENT (SoR 2026-27, ZONE-III)') + `<div class="tblwrap"><table class="doc"><thead><tr><th>S.No</th><th>Material</th><th>Source of supply</th><th>MR, km</th><th>CT, km</th><th>Total lead, km<small>MR + 1.1 × CT</small></th><th>Lead rate, Rs</th><th>Initial lead 1 km, Rs</th><th>Net lead rate, Rs<small>for items with 1 km initial lead</small></th><th>Unit</th><th>Up to 5 km</th><th>Every km 5 to 30 km</th><th>Every km beyond 30 km</th></tr></thead><tbody>${rows || '<tr><td colspan="13" class="muted">No materials with lead in this estimate yet.</td></tr>'}</tbody></table></div>
+  <h4 class="subh">Cement and steel rates adopted</h4><div class="tblwrap"><table class="doc"><thead><tr><th>S.No</th><th>Material</th><th>SoR 2026-27, Rs</th><th>Adopted, Rs</th><th>Per</th></tr></thead><tbody>${cs}</tbody></table></div>
+  <p class="note">1) Certified that the leads provided in the estimate are correct to the best of my knowledge. 2) Certified that adequate materials are available in the quarry. 3) Certified that the rates of cement and steel are adopted as per ${S.mat.memo ? esc(S.mat.memo) : '……'}. 4) Certified that the rates are adopted as per SoR 2026-27.</p>`;
+}
+function tSeig() {
+  if (S.tax.seigAuto === false) return hdr('SEIGNIORAGE CHARGES STATEMENT') + `<p class="msg">Seigniorage is entered as an amount in the step LS items &amp; taxes: Rs ${f0(E.seig)}.</p>`;
+  const lab = k => SEIG.find(z => z[0] === k)[1];
+  const rows = E.sg.map((x, i) => `<tr><td>${i + 1}</td><td class="code">${esc(x.g.code)}</td><td class="desc">${esc(x.g.desc.length > 160 ? x.g.desc.slice(0, 160) + '…' : x.g.desc)}</td><td class="num">${f3(x.g.qty)} ${esc(x.g.unit)}</td><td>${esc(lab(x.k))}</td><td class="num">${x.coef.toFixed(4)}</td><td class="num">${f3(x.q)}</td><td class="num">${seigF(x.k).toFixed(4)}</td><td class="num">${f3(x.mt)}</td><td class="num">${f1(x.rt)}</td><td class="num">${f1(x.amt)}</td></tr>`).join('');
+  return hdr('SEIGNIORAGE CHARGES STATEMENT') + `<div class="tblwrap"><table class="doc"><thead><tr><th>S.No</th><th>Item code</th><th>Description</th><th>Item qty</th><th>Material</th><th>Coefficient<small>per unit, from data</small></th><th>Material qty, cum</th><th>MT per cum<small>G.O.67 of 2015</small></th><th>Weight, MT</th><th>Rate, Rs per MT</th><th>Amount, Rs</th></tr></thead><tbody>${rows || '<tr><td colspan="11" class="muted">No materials that attract seigniorage in this estimate.</td></tr>'}<tr class="sub"><td colspan="10">Total</td><td class="num">${f1(E.sgTot)}</td></tr><tr class="sum"><td colspan="10">Or say seigniorage charges</td><td class="num">${f0(E.seig)}</td></tr><tr><td colspan="10">Seigniorage charges for permit fee, except natural sand</td><td class="num">${f0(E.permitBase)}</td></tr></tbody></table></div><p class="note">Certified that the rates of seigniorage charges are adopted as per ${SEIG_GO}.</p>`;
+}
+function tPlate() { return hdr('TRANSFORMER NAME PLATE DETAILS') + `<div class="tblwrap"><table class="doc"><tbody>${NP.map(([k, l, u]) => `<tr><th>${esc(l)}</th><td>${esc(S.np[k] || '—')}${S.np[k] && u ? ' ' + esc(u) : ''}</td></tr>`).join('')}</tbody></table></div>`; }
+function tLibrary() {
+  return hdr('RATE LIBRARY · SSR 2026-27') + `<div class="kw"><input type="search" id="libq2" placeholder="Search any part by code or words, e.g. 'CC lining 100 mm', 'ELEC-8.19', 'sluice valve'"><select id="libp2" aria-label="Part"><option value="">All parts</option><option value="I">Part-I</option><option value="II">Part-II</option><option value="III">Part-III</option><option value="IV">Part-IV</option></select></div><div id="libres2" class="plist" style="margin-top:10px"></div>`;
+}
+function bindLibrary() {
+  const i = $('#libq2'), p = $('#libp2'); if (!i) return;
+  const go = () => { const q = i.value.trim(); if (q.length < 2) { $('#libres2').innerHTML = ''; return; } const parts = p.value ? [p.value] : ['I', 'II', 'III', 'IV']; const r = parts.flatMap(pt => kwSearch(pt, q)).slice(0, 80); $('#libres2').innerHTML = r.map(x => `<div class="pitem"><div><span class="c">${esc(x.c)}</span><span class="m">${esc(PARTS[x.part].t)} · ${esc(x.u || '')}${x.vals ? ' · Rs ' + x.vals.map(f1).join(' / ') : x.r ? ' · Rs ' + f1(x.r) : ' · rate to be worked out'}</span><p>${esc(x.d.length > 500 ? x.d.slice(0, 500) + '…' : x.d)}</p></div><div></div></div>`).join('') || '<p class="msg">No items match.</p>'; };
+  i.oninput = go; p.onchange = go;
+}
+
+/* ---------- Excel ---------- */
+function buildWorkbook() {
+  const wb = XLSX.utils.book_new(), title = S.proj.work;
+  const add = (name, aoa, cols, f) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = cols.map(w => ({ wch: w })); (f || []).forEach(([ref, fm, v]) => { ws[ref] = { t: 'n', f: fm, v }; }); XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31)); };
+  add('Cover', [['GOVERNMENT OF TELANGANA'], ['IRRIGATION & CAD DEPARTMENT'], [], [title], [], ['AMOUNT OF ESTIMATE', 'Rs ' + lakh(E.total) + ' Lakhs'], [], ['Scheme', S.proj.scheme], ['Location', [S.proj.village, S.proj.mandal, S.proj.district].filter(Boolean).join(', ')], ['Ayacut (acres)', S.proj.ayacut || ''], ['Pump sets', S.proj.pumps], ['Transformer', S.np.kva ? S.np.kva + ' kVA' : ''], ['SoR', 'SoR 2026-27, Zone-III'], [], ['Assistant Executive Engineer', '', 'Deputy Executive Engineer', '', 'Executive Engineer'], [S.proj.section, '', S.proj.subdiv, '', S.proj.division]], [34, 40, 30, 4, 30]);
+  // Abstract Part-A with formulas
+  const pa = [[title], ['ABSTRACT ESTIMATE · PART-A'], ['S.No', 'Item code', 'Description of work', 'Qty', 'Unit', 'Rate', 'Amount']], pf = [];
+  E.pa.forEach((g, n) => { pa.push([n + 1, g.it.part === 'Q' ? 'Quotation (Not in SSR)' : g.code, g.desc, g.qty, g.unit, g.rate, g.amt]); pf.push(['G' + pa.length, `ROUND(D${pa.length}*F${pa.length},1)`, g.amt]); });
+  pa.push(['', '', 'Total', '', '', '', E.paTot]); const paT = pa.length; if (E.pa.length) pf.push(['G' + paT, `SUM(G4:G${paT - 1})`, E.paTot]);
+  pa.push(['', '', 'Or say ECV', '', '', '', E.ecv]); pf.push(['G' + pa.length, `ROUND(G${paT},0)`, E.ecv]);
+  add('Abstract Part-A', pa, [6, 20, 80, 12, 8, 12, 14], pf);
+  // general abstract
+  const ga = [[title], ['GENERAL ABSTRACT'], ['S.No', 'Description', 'Amount'], ['A', 'Cost of works as per Abstract Part-A', E.paTot], ['', 'Or say ECV', E.ecv], ['', 'LS ITEMS', '']], gf = [['C4', `'Abstract Part-A'!G${paT}`, E.paTot], ['C5', 'ROUND(C4,0)', E.ecv]];
+  const l0 = ga.length + 1; E.ls.forEach((l, i) => ga.push([i + 1, l[0], l[1]]));
+  gf.push(['C' + l0, `ROUND(C5*${S.tax.cess / 100},0)`, E.ls[0][1]], ['C' + (l0 + 1), `ROUND(C5*${S.tax.nac / 100},0)`, E.ls[1][1]]);
+  const gstRefs = ['C5'].concat(E.ls.map((l, i) => l[2] ? 'C' + (l0 + i) : null).filter(Boolean));
+  ga.push(['', 'Provision for GST @ ' + E.gstRate + '% on (ECV + all LS items including permit fee)', E.gst]); gf.push(['C' + ga.length, `ROUND((${gstRefs.join('+')})*${E.gstRate / 100},0)`, E.gst]);
+  if (E.cont) ga.push(['', 'Contingencies @ ' + S.tax.cont + '%', E.cont]); if (E.discom) ga.push(['', 'DISCOM charges', E.discom]);
+  ga.push(['', 'Miscellaneous and rounding off', E.misc]); ga.push(['', 'TOTAL COST OF THE ESTIMATE', E.total]);
+  add('General Abstract', ga, [6, 70, 16], gf);
+  // section-wise abstract
+  const ab = [[title], ['SECTION-WISE ABSTRACT'], ['S.No', 'Item code', 'Description of work', 'Qty', 'Unit', 'Rate', 'Amount']]; let n = 0;
+  E.secs.forEach(s => { if (!s.rows.length) return; ab.push(['', '', s.s.t.toUpperCase()]); s.rows.forEach(r => { n++; ab.push([n, r.it.part === 'Q' ? 'Quotation (Not in SSR)' : r.it.code, r.it.desc, r.qty, r.it.unit, r.rate, r.amt]); }); ab.push(['', '', 'Total: ' + s.s.t, '', '', '', s.tot]); });
+  add('Section Abstract', ab, [6, 20, 80, 12, 8, 12, 14]);
+  // detailed
+  const de = [[title], ['DETAILED ESTIMATE'], ['S.No', 'Item code', 'Description / measurement', 'Nos', 'L', 'B', 'D', 'Qty', 'Unit']]; n = 0;
+  E.secs.forEach(s => { if (!s.rows.length) return; de.push(['', '', s.s.t.toUpperCase()]); s.rows.forEach(r => { n++; de.push([n, r.it.part === 'Q' ? 'Quotation' : r.it.code, r.it.desc]); r.it.rows.forEach(m => { const q = rowQty(m); if (!q && !m.d) return; const nv = evalNos(m.n); de.push(['', '', m.d, m.n === '' ? '' : (String(m.n).match(/[x×*]/i) ? m.n : nv), num(m.l) ?? '', num(m.b) ?? '', num(m.dp) ?? '', q, r.it.unit]); }); de.push(['', '', 'Total', '', '', '', '', r.qty, r.it.unit]); }); });
+  add('Detailed', de, [6, 18, 70, 8, 9, 9, 9, 12, 7]);
+  // data sheets
+  if (E.pa.length) { const da = [[title], ['DATA (RATE ANALYSIS) · SoR 2026-27 Zone-III']]; E.pa.forEach((g, i) => { da.push([], ['Data ' + (i + 1) + ' · ' + g.code + ' · ' + dataTitle(g)], [g.desc], ['Particulars', 'Unit', 'Qty', 'Rate', 'Amount']); anaRows(g.it).forEach(x => da.push(x.h ? [x.h] : [x.n, x.u || '', x.q === '' || x.q == null ? '' : r3(+x.q), x.r === '' || x.r == null ? '' : Math.round(+x.r * 100) / 100, x.a === '' || x.a == null ? '' : Math.round(+x.a * 100) / 100])); }); add('Data', da, [70, 9, 12, 12, 14]); }
+  // lead statement
+  const used = usedLead(), le = [[title], ['LEAD STATEMENT (SoR 2026-27, Zone-III, COM-LDLFT-2)'], ['S.No', 'Material', 'Source of supply', 'MR km', 'CT km', 'Total lead km', 'Lead rate Rs', 'Unit', 'Up to 5 km', 'Every km 5-30 km', 'Every km beyond 30 km', 'Initial lead 1 km Rs', 'Net lead rate Rs']], lf = [];
+  LM.filter(m => used[m[0]] || leadKm(m[0])).forEach((m, i) => { const r = S.lead[m[0]] || {}, x = leadRow(m[0]), t = LEADT[m[2]]; le.push([i + 1, m[1], r.src || '', +r.mr || 0, +r.ct || 0, x.L, x.ch, m[3], x.L && x.L <= 5 ? t[x.L - 1] : t[4], t[5], t[6], x.ch1, x.net]); const R = le.length; lf.push(['F' + R, `CEILING(D${R}+E${R}*1.1,1)`, x.L], ['G' + R, `IF(F${R}=0,0,IF(F${R}<=5,I${R},IF(F${R}>30,I${R}+25*J${R}+(F${R}-30)*K${R},I${R}+(F${R}-5)*J${R})))`, x.ch], ['M' + R, `MAX(0,G${R}-L${R})`, x.net]); });
+  le.push([], ['Cement and steel rates adopted' + (S.mat.memo ? ': ' + S.mat.memo : '')]); CSK.forEach(([k, l, d]) => le.push(['', l, 'SoR 2026-27: ' + d, '', '', '', +S.mat[k], 'tonne']));
+  add('Lead', le, [6, 44, 20, 8, 8, 12, 14, 9, 12, 14, 16, 16, 14], lf);
+  // seigniorage
+  if (S.tax.seigAuto !== false) { const sgs = [[title], ['SEIGNIORAGE CHARGES STATEMENT'], ['S.No', 'Item code', 'Description', 'Item qty', 'Unit', 'Material', 'Coefficient', 'Material qty cum', 'MT per cum', 'Weight MT', 'Rate per MT', 'Amount']], sf = []; E.sg.forEach((x, i) => { sgs.push([i + 1, x.g.code, x.g.desc, x.g.qty, x.g.unit, SEIG.find(z => z[0] === x.k)[1], Math.round(x.coef * 10000) / 10000, x.q, seigF(x.k), x.mt, x.rt, x.amt]); const R = sgs.length; sf.push(['H' + R, `ROUND(D${R}*G${R},3)`, x.q], ['J' + R, `ROUND(H${R}*I${R},3)`, x.mt], ['L' + R, `ROUND(J${R}*K${R},1)`, x.amt]); }); sgs.push(['', '', 'Total', '', '', '', '', '', '', '', '', E.sgTot], ['', '', 'Or say seigniorage charges', '', '', '', '', '', '', '', '', E.seig], ['', '', 'Seigniorage for permit fee, except natural sand', '', '', '', '', '', '', '', '', E.permitBase], [], ['', '', 'Rates per MT as per ' + SEIG_GO + '. MT per cum from G.O.Ms.No.67 dt 26.09.2015 (rate per M3 / rate per MT).']); add('Seigniorage', sgs, [6, 18, 60, 12, 7, 26, 11, 12, 10, 11, 10, 12], sf); }
+  // comparative
+  if (E.quotes.length) { const ag = agencyList(); const ca = [[title], ['COMPARATIVE STATEMENT OF QUOTATIONS'], ['S.No', 'Description', 'Qty', 'Unit'].concat(ag.map(a => 'Quoted rate excl. GST by ' + a)).concat(['Lowest rate', 'Rate adopted'])]; E.quotes.forEach((q, i) => { const qi = quoteInfo(q.it); ca.push([i + 1, q.it.desc, q.qty, q.it.unit].concat(ag.map(a => { const o = q.it.q.find(o => (o.ag || '').trim() === a); return o && +o.rate ? +o.rate : ''; })).concat([qi.low ? qi.low.r : '', q.rate])); }); add('Comparative', ca, [6, 70, 10, 7].concat(ag.map(() => 18)).concat([14, 14])); }
+  add('Name Plate', [[title], ['TRANSFORMER NAME PLATE DETAILS']].concat(NP.map(([k, l, u]) => [l, S.np[k] ? S.np[k] + (u ? ' ' + u : '') : ''])), [32, 40]);
+  return wb;
+}
+async function saveFile(filename, data) {
+  const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+  if (dl) { try { await dl.save({ filename, data }); toast('Saved ' + filename); } catch (e) { if (e && e.code !== 'declined') toast('Could not save the file here (' + (e.code || 'error') + ').'); } return; }
+  const blob = data instanceof Blob ? data : new Blob([data]); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + filename);
+}
+function fname(ext) { return ((S.proj.scheme || 'LIS') + ' estimate SoR 2026-27').replace(/[^\w\- ]+/g, '').trim() + '.' + ext; }
+async function exportExcel() { if (!window.XLSX) { toast('The Excel library did not load. Check the connection and try again.'); return; } const buf = XLSX.write(buildWorkbook(), { bookType: 'xlsx', type: 'array' }); await saveFile(fname('xlsx'), new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); }
+async function exportJSON() { await saveFile(fname('json'), JSON.stringify(S, null, 1)); }
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 3500); }
+
+/* ---------- boot ---------- */
+async function boot() {
+  try { const r = await fetch('ssr2026.json'); prepData(await r.json()); }
+  catch (e) { $('#form').innerHTML = '<p class="warn">The SSR 2026-27 data file (ssr2026.json) could not be loaded. Keep it in the same folder as this page.</p>'; return; }
+  if (!load()) { S = baseState(); EXAMPLES.ragadapa.apply(S); $('#presetNote').textContent = EXAMPLES.ragadapa.note; }
+  $('#preset').innerHTML = '<option value="">Load an example…</option>' + Object.keys(EXAMPLES).map(k => `<option value="${k}">${esc(EXAMPLES[k].label)}</option>`).join('');
+  $('#preset').onchange = e => { if (e.target.value) { applyPreset(e.target.value); e.target.value = ''; } };
+  $('#xl').onclick = exportExcel; $('#sv').onclick = exportJSON;
+  $('#op').onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const j = JSON.parse(rd.result); if (j.v !== 2 && j.v !== 3) throw 0; S = migrate(j); recalc(true); toast('Inputs opened'); } catch (er) { toast('That file is not a saved item-wise estimate.'); } }; rd.readAsText(f); e.target.value = ''; };
+  if (!(window.claude && window.claude.use)) { const pb = $('#pr'); pb.hidden = false; pb.onclick = () => window.print(); }
+  const cnt = (p, f) => IDX.filter(x => x.part === p && (!f || f(x))).length.toLocaleString('en-IN');
+  $('#c1').textContent = cnt('I'); $('#c3').textContent = cnt('III', x => x.k === 'sor'); $('#c3d').textContent = cnt('III', x => x.k === 'data'); $('#c4').textContent = cnt('IV', x => x.k === 'row'); $('#c4d').textContent = cnt('IV', x => x.k === 'data'); $('#c2').textContent = cnt('II');
+  renderTabs(); recalc(true);
+}
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</html>
