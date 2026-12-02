@@ -363,6 +363,7 @@ textarea.reptxt,#rep_hist{width:100%;box-sizing:border-box;font:14px/1.5 var(--f
 .sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:28px;font-size:13px;text-align:center}.certs li{margin-bottom:8px}.pgbrk{height:28px}
 @media print{.pgbrk{page-break-after:always;height:0}}
 .cdt input{width:100%;min-width:60px;padding:4px 6px;font:inherit;font-size:13px}.cdt td.t input{min-width:180px}.cdt small{display:block;font-size:11px}.mset{color:var(--muted,#666);font-style:normal;font-size:12px}
+.pfbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--canal);border-radius:6px;background:var(--soft);margin:8px 0}.pfbar .ablab{font-weight:600;font-size:14px}.pfbar>.abopts:first-of-type{flex:1}.mpi{justify-content:space-between}.mpi>button{flex:none}.mpi .mrow{color:var(--muted)}
 </style>
 
 <header class="mast"><div class="wrap"><div class="brand">LIS <em>Estimate Generator</em></div>
@@ -379,9 +380,9 @@ textarea.reptxt,#rep_hist{width:100%;box-sizing:border-box;font:14px/1.5 var(--f
 </div></section>
 
 <section class="how" id="how"><div class="wrap">
-  <div><b>01</b><h4>Name plates first</h4><p>Upload the name plates of the transformer, motors and pumps, and say for each one: repair or new.</p></div>
-  <div><b>02</b><h4>Model or your own</h4><p>In each section, prefill the model estimate (Civil, Mechanical, Electrical) or choose the items yourself from the SSR.</p></div>
-  <div><b>03</b><h4>Measure it</h4><p>Under the item, enter description, Nos, L, B and D. Press "+ Add measurement" for more rows, then "+ Add item" for the next item.</p></div>
+  <div><b>01</b><h4>Name plates (optional)</h4><p>Upload or type the name plate details if you have them, and say for the transformer, motors and pumps: repair, new or no work.</p></div>
+  <div><b>02</b><h4>Add items</h4><p>In each section, add an item from SSR Part-I to IV, a quotation, or Prefill (choose Civil, Mechanical or Electrical, then all at once or one by one).</p></div>
+  <div><b>03</b><h4>Measure it</h4><p>Under the item, enter description, Nos, L, B and D. Press "+ Add measurement" for more rows, edit the description if needed, then "Finalise item".</p></div>
   <div><b>04</b><h4>Not in SSR?</h4><p>Make it a quotation item: write the description and enter the least quoted agency rate. A comparative statement is compiled.</p></div>
 </div></section>
 
@@ -453,7 +454,7 @@ const SECS = [
   { id: 'dc', t: 'Delivery cistern', sub: 'Cistern and transition', parts: ['I', 'III', 'IV', 'II'] },
   { id: 'cn', t: 'Canals', sub: 'Main canal, distributaries, structures', parts: ['I', 'III', 'IV', 'II'] }
 ];
-const STEPS = [{ id: 'project', t: 'Project', sub: 'Name of work, location' }, { id: 'np', t: 'Name plates', sub: 'Upload, then new or repair' }].concat(SECS).concat([{ id: 'seig', t: 'Seigniorage', sub: 'Rates per MT, DMF, SMF, permit fee' }, { id: 'cert', t: 'Certificates & check slips', sub: 'Certificates, A.S. and T.S. check slips' }, { id: 'rep', t: 'Inspection & report', sub: 'Officers, previous report, reports' }, { id: 'mats', t: 'Cement, steel & leads', sub: 'Latest rates, lead chart' }, { id: 'taxes', t: 'LS items & taxes', sub: 'Part-B: cess, NAC, GST, rounding' }]);
+const STEPS = [{ id: 'project', t: 'Project', sub: 'Name of work, location' }, { id: 'np', t: 'Name plates', sub: 'Optional details; new, repair or no work' }, { id: 'mats', t: 'Cement, steel & leads', sub: 'Latest rates, lead chart' }].concat(SECS).concat([{ id: 'seig', t: 'Seigniorage', sub: 'Rates per MT, DMF, SMF, permit fee' }, { id: 'cert', t: 'Certificates & check slips', sub: 'Certificates, A.S. and T.S. check slips' }, { id: 'rep', t: 'Inspection & report', sub: 'Officers, previous report, reports' }, { id: 'taxes', t: 'LS items & taxes', sub: 'Part-B: cess, NAC, GST, rounding' }]);
 const NP = [['kva', 'Rating', 'kVA'], ['make', 'Make / manufacturer', ''], ['srno', 'Serial no.', ''], ['year', 'Year of manufacture', ''], ['hv', 'HV voltage', 'V'], ['lv', 'LV voltage', 'V'], ['ihv', 'HV current', 'A'], ['ilv', 'LV current', 'A'],
   ['phase', 'Phases', ''], ['freq', 'Frequency', 'Hz'], ['vg', 'Vector group', ''], ['imp', 'Impedance', '%'], ['cool', 'Type of cooling', ''], ['tap', 'Tap changer / taps', ''], ['oil', 'Oil quantity', 'litres'], ['wt', 'Total weight', 'kg'],
   ['std', 'Standard (IS 1180 / IS 2026)', ''], ['loc', 'Location / structure no.', ''], ['cond', 'Present condition', '']];
@@ -640,14 +641,13 @@ function newItem() { return { id: uid(), stage: 'pick', pick: {}, part: '', code
 const EXAMPLES = {
   ragadapa: {
     label: 'Example: repair estimate, Ragadapa-1 LIS',
-    note: 'Ayacut, 3 × 80 HP pumps and the 315 kVA transformer are from the scheme report. The transformer yard is prefilled from the model estimate (rewinding). Name plate details, measurements and leads are example values; replace them with site data.',
+    note: 'Ayacut, 3 × 80 HP pumps and the 315 kVA transformer are from the scheme report. Add items section by section with the Prefill buttons. Name plate details, measurements and leads are example values; replace them with site data.',
     apply(s) {
       Object.assign(s.proj, { work: 'Repairs and restoration of Ragadapa-1 Lift Irrigation Scheme on Thungapadu Bandam Vagu near Ragadapa (V), Tripuraram (M), Nalgonda (Dist), T.G.', scheme: 'Ragadapa-1 LIS', source: 'Thungapadu Bandam Vagu', village: 'Ragadapa', mandal: 'Tripuraram', district: 'Nalgonda', division: 'Irrigation Division No.2, Miryalaguda', subdiv: 'Irrigation Sub Division No.3, Tripuraram', ayacut: 1575, pumps: '3 × 80 HP' });
       Object.assign(s.np, { kva: '315', make: 'Example make', srno: 'Example 12345', year: '2012', ihv: '16.5', ilv: '420', imp: '4.5', tap: 'Off-circuit, ±5% in 2.5% steps', oil: '450', wt: '1650', loc: 'Pump house yard', cond: 'Oil leakage, low BDV (example)' });
       const sor = (code, rows) => { const x = IDX.find(i => i.c === code); return Object.assign(newItem(), { stage: 'done', part: x.part, code: x.c, desc: x.d, unit: x.u, rate: r1(x.r), src: x.src, k: x.k, rows }); };
       const R = (d, n, l, b, dp) => ({ d, n: n == null ? '' : String(n), l: l == null ? '' : String(l), b: b == null ? '' : String(b), dp: dp == null ? '' : String(dp) });
       Object.assign(s.eq.motor.np, { hp: '80', rpm: '1440', volt: '415' }); s.eq.sets = 3; s.eq.motor.nos = 3; s.eq.pump.nos = 3; s.eq.vac.np.hp = '5';
-      fillModel('tf', false);
       ['ca80', 'ca40', 'ca20', 'ca10'].forEach(k => s.lead[k] = { src: 'Thettekunta (example)', mr: '39', ct: '' });
       s.lead.msand = { src: 'Thettekunta (example)', mr: '39', ct: '' };
       s.lead.sand = { src: 'Ramadugu (example)', mr: '34', ct: '' }; s.lead.sands = { src: 'Ramadugu (example)', mr: '34', ct: '' };
@@ -727,7 +727,7 @@ function compute() {
 
 /* ---------- persistence ---------- */
 let S = null, E = null, step = 0, tab = 'abstract';
-const KEY = 'lis-est-v2';
+const KEY = 'lis-est-v12';
 function save() { try { localStorage.setItem(KEY, JSON.stringify({ S, step, tab })); } catch (e) { } }
 function migrate(o) {
   const x = deepMerge(baseState(), o);
@@ -1218,8 +1218,8 @@ const QUN = { tfNew: 'No', fence: 'No', gate: 'No', arms: 'Set', acsr: 'Rmt', mo
 /* ---------- model estimate lists (Civil / Mechanical / Electrical) ----------
    Each entry: g = group, code = SSR code (or function of c), q = quotation key, w = when (function), rows = measurements, n = note */
 const R5 = (d, n, l, b, dp) => [d, n, l, b, dp];
-const isRep = k => S.eq[k].cond === 'repair' && S.eq[k].rmode === 'prefill';
-const isNew = k => S.eq[k].cond === 'new';
+const isRep = k => k === 'vac' || k === 'phb' ? true : S.eq[k].cond === 'repair';
+const isNew = k => k === 'vac' || k === 'phb' ? false : S.eq[k].cond === 'new';
 const MODEL = {
   tf: [
     // ---- Civil (yard works, earthing and structures, as divided by the user)
@@ -1237,28 +1237,27 @@ const MODEL = {
     { g: 'C', code: 'ELEC-8.19.6', rows: () => [R5('DP structure with 2 RS joists (I-beam sections) for the transformer', 1)], n: 'Remove this item if the existing DP structure is in good condition.' },
     { g: 'C', q: 'arms', rows: () => [R5('Channel cross arms for 11 kV line and AB switch', 2)] },
     // ---- Electrical: transformer repair, burnt winding (Ragadapa-1 model)
-    { g: 'E', code: c => 'ELEC-8.18.15', w: () => isRep('tf') && S.eq.tf.rtype === 'rewind', rows: c => [R5('Transformer oil for filling after rewinding', 1, c.oil)] },
-    { g: 'E', code: c => 'ELEC-8.18.9(' + c.wind + ')', w: () => isRep('tf') && S.eq.tf.rtype === 'rewind', rows: c => [R5('H.T. / L.T. burnt out winding coils of ' + c.kva + ' kVA transformer', 1, 180)], n: 'Coil weight 180 kg as in the Ragadapa-1 model (315 kVA). Take it from the name plate / repairer.' },
+    { g: 'E', code: c => 'ELEC-8.18.15', w: () => isRep('tf'), rows: c => [R5('Transformer oil for filling after rewinding', 1, c.oil)] },
+    { g: 'E', code: c => 'ELEC-8.18.9(' + c.wind + ')', w: () => isRep('tf'), rows: c => [R5('H.T. / L.T. burnt out winding coils of ' + c.kva + ' kVA transformer', 1, 180)], n: 'Coil weight 180 kg as in the Ragadapa-1 model (315 kVA). Take it from the name plate / repairer.' },
     { g: 'E', code: 'ELEC-8.18.4', w: () => isRep('tf'), rows: () => [R5('Testing of transformer oil for BDV', 1)] },
     { g: 'E', code: 'ELEC-8.18.5', w: () => isRep('tf'), rows: () => [R5('Testing of insulation resistance of HT / LT coils', 1)] },
-    { g: 'E', code: c => 'ELEC-8.18.6(' + kvaAB(c.kva) + ')', w: () => isRep('tf') && S.eq.tf.rtype === 'rewind' || isNew('tf'), rows: () => [R5('Removing the transformer from the plinth / DP and refixing', 1)] },
-    { g: 'E', code: c => 'ELEC-8.18.7(' + kvaAB(c.kva) + ')', w: () => isRep('tf') && S.eq.tf.rtype === 'rewind', rows: () => [R5('Top cover plate gasket', 1)] },
-    { g: 'E', code: c => 'ELEC-8.18.8(' + (c.kva <= 315 ? 'a' : 'b') + ')', w: () => isRep('tf') && S.eq.tf.rtype === 'rewind', rows: () => [R5('H.T. bushing gaskets', 1)] },
-    { g: 'E', code: c => 'ELEC-8.18.8(' + (c.kva <= 315 ? 'c' : 'd') + ')', w: () => isRep('tf') && S.eq.tf.rtype === 'rewind', rows: () => [R5('L.T. bushing gaskets', 1)] },
-    { g: 'E', code: c => 'ELEC-8.18.10(' + kvaAB(c.kva, 500) + ')', w: () => isRep('tf') && S.eq.tf.rtype === 'rewind', rows: () => [R5('Painting the repaired transformer', 1)] },
-    { g: 'E', code: c => 'ELEC-8.18.12(' + kvaAB(c.kva) + ')', w: () => isRep('tf') && S.eq.tf.rtype === 'rewind', rows: () => [R5('Drying the repaired transformer', 1)] },
-    { g: 'E', code: c => 'ELEC-8.18.13(' + kvaAB(c.kva, 500) + ')', w: () => isRep('tf') && S.eq.tf.rtype === 'rewind', rows: () => [R5('Site to workshop and back', 2)] },
-    { g: 'E', code: 'ELEC-8.18.11(a)', w: () => isRep('tf') && S.eq.tf.rtype === 'rewind', rows: () => [R5('H.T. bushings', 3)] },
-    { g: 'E', code: c => 'ELEC-8.18.11(' + (c.kva <= 315 ? 'c' : 'd') + ')', w: () => isRep('tf') && S.eq.tf.rtype === 'rewind', rows: () => [R5('L.T. bushings', 3)] },
-    { g: 'E', code: 'ELEC-8.18.11(b)', w: () => isRep('tf') && S.eq.tf.rtype === 'rewind', rows: () => [R5('H.T. bushing metal parts', 3)] },
-    { g: 'E', code: c => 'ELEC-8.18.11(' + ltMetal(c.kva) + ')', w: () => isRep('tf') && S.eq.tf.rtype === 'rewind', rows: () => [R5('L.T. bushing metal parts', 3)] },
+    { g: 'E', code: c => 'ELEC-8.18.6(' + kvaAB(c.kva) + ')', w: () => isRep('tf'), rows: () => [R5('Removing the transformer from the plinth / DP and refixing', 1)] },
+    { g: 'E', code: c => 'ELEC-8.18.7(' + kvaAB(c.kva) + ')', w: () => isRep('tf'), rows: () => [R5('Top cover plate gasket', 1)] },
+    { g: 'E', code: c => 'ELEC-8.18.8(' + (c.kva <= 315 ? 'a' : 'b') + ')', w: () => isRep('tf'), rows: () => [R5('H.T. bushing gaskets', 1)] },
+    { g: 'E', code: c => 'ELEC-8.18.8(' + (c.kva <= 315 ? 'c' : 'd') + ')', w: () => isRep('tf'), rows: () => [R5('L.T. bushing gaskets', 1)] },
+    { g: 'E', code: c => 'ELEC-8.18.10(' + kvaAB(c.kva, 500) + ')', w: () => isRep('tf'), rows: () => [R5('Painting the repaired transformer', 1)] },
+    { g: 'E', code: c => 'ELEC-8.18.12(' + kvaAB(c.kva) + ')', w: () => isRep('tf'), rows: () => [R5('Drying the repaired transformer', 1)] },
+    { g: 'E', code: c => 'ELEC-8.18.13(' + kvaAB(c.kva, 500) + ')', w: () => isRep('tf'), rows: () => [R5('Site to workshop and back', 2)] },
+    { g: 'E', code: 'ELEC-8.18.11(a)', w: () => isRep('tf'), rows: () => [R5('H.T. bushings', 3)] },
+    { g: 'E', code: c => 'ELEC-8.18.11(' + (c.kva <= 315 ? 'c' : 'd') + ')', w: () => isRep('tf'), rows: () => [R5('L.T. bushings', 3)] },
+    { g: 'E', code: 'ELEC-8.18.11(b)', w: () => isRep('tf'), rows: () => [R5('H.T. bushing metal parts', 3)] },
+    { g: 'E', code: c => 'ELEC-8.18.11(' + ltMetal(c.kva) + ')', w: () => isRep('tf'), rows: () => [R5('L.T. bushing metal parts', 3)] },
     // ---- Electrical: transformer servicing (L8-9A model)
-    { g: 'E', code: 'ELEC-8.18.14(a)', w: () => isRep('tf') && S.eq.tf.rtype === 'service', rows: () => [R5('Filtration of transformer oil at site', 1, 140)] },
-    { g: 'E', code: 'ELEC-8.18.15', w: () => isRep('tf') && S.eq.tf.rtype === 'service', rows: () => [R5('Transformer oil for topping up after filtration', 1, 260)] },
-    { g: 'E', code: 'ELEC-8.18.3', w: () => isRep('tf') && S.eq.tf.rtype === 'service', rows: () => [R5('Routine maintenance of transformer', 1)] },
+    { g: 'E', code: 'ELEC-8.18.14(a)', w: () => isRep('tf'), rows: () => [R5('Filtration of transformer oil at site', 1, 140)] },
+    { g: 'E', code: 'ELEC-8.18.15', w: () => isRep('tf'), rows: () => [R5('Transformer oil for topping up after filtration', 1, 260)] },
+    { g: 'E', code: 'ELEC-8.18.3', w: () => isRep('tf'), rows: () => [R5('Routine maintenance of transformer', 1)] },
     // ---- Electrical: new transformer
-    { g: 'E', code: c => { const t = S.eq.tf.ssr === '8.19.2' ? NEWTF2 : NEWTF1; return t[c.kva] ? 'ELEC-' + S.eq.tf.ssr + '(' + t[c.kva] + ')' : null; }, q: 'tfNew', w: () => isNew('tf'), rows: c => [R5('New ' + c.kva + ' kVA distribution transformer', 1)], n: 'Taken from SSR when the kVA is in the SSR list; otherwise a quotation item with the name plate details.' },
-    { g: 'E', code: 'ELEC-8.18.4', w: () => isNew('tf'), rows: () => [R5('BDV test of oil of the new transformer', 1)] },
+    { g: 'E', q: 'tfNew', w: () => isNew('tf'), rows: c => [R5('New ' + c.kva + ' kVA distribution transformer', 1)], n: 'Taken from SSR when the kVA is in the SSR list; otherwise a quotation item with the name plate details.' },
     // ---- Electrical: yard line material (all cases)
     { g: 'E', code: 'ELEC-8.20.1', rows: () => [R5('Lightning arresters for 11 kV, set of 3', 1)] },
     { g: 'E', code: 'ELEC-8.20.3(b)', rows: () => [R5('11 kV pin insulators on cross arms', 6)] },
@@ -1300,7 +1299,6 @@ const MODEL = {
     { g: 'E', q: 'motorNew', w: () => isNew('motor'), rows: c => [R5('New motors ' + c.hp + ' HP', c.mn)] },
     { g: 'E', code: c => c.hp <= 15 ? 'ELEC-5.14.7(' + rewTier(c.hp) + ')' : null, q: 'motorRew', w: () => isRep('motor'), rows: c => [R5('Rewinding of ' + c.hp + ' HP motors', c.mn)], n: 'SSR has motor rewinding only up to 15 HP (ELEC-5.14.7). Above that it is a quotation item.' },
     { g: 'E', code: c => 'ELEC-5.14.7(' + (rewTier(c.vhp) || 'g') + ')', w: () => isRep('vac'), rows: c => [R5('Rewinding of ' + c.vhp + ' HP vacuum pump motor', c.vn)] },
-    { g: 'E', code: c => sdTier(c.hp) ? 'ELEC-5.5.2(' + sdTier(c.hp) + ')' : null, q: 'starterQ', w: () => isNew('motor'), rows: c => [R5('Star-delta starters for the new motors', c.mn)], n: 'SSR star-delta starters go up to 35 HP (ELEC-5.5.2). Above that it is a quotation item.' },
     { g: 'E', q: 'contactor', w: () => !isNew('motor'), rows: c => [R5('Main, star and delta contactors', c.mn ? '3x' + c.mn : 3)] },
     { g: 'E', q: 'timer', w: () => !isNew('motor'), rows: c => [R5('Star-delta timers', c.mn || 1)] },
     { g: 'E', code: 'ELEC-8.18.2', rows: () => [R5('Servicing of LT cubicle panel board', 1)] },
@@ -1396,22 +1394,19 @@ function filesHTML(k) {
 }
 function condHTML(k, opts) {
   const e = S.eq[k];
-  let h = `<p class="ask">What is needed for the ${esc(EQ[k].t.toLowerCase())}?</p>` + radio('cond_' + k, e.cond, opts || [['repair', 'Repair the existing one', ''], ['new', 'Provide a complete new one', 'Mostly a quotation item; the description is filled from the name plate'], ['none', 'No work', '']], 'data-cond');
-  if (e.cond === 'repair') h += `<p class="ask">Repair items</p>` + radio('rmode_' + k, e.rmode, [['prefill', 'Prefill the usual repair items', 'You can remove or change any of them'], ['own', 'I will choose the items myself', '']], 'data-rmode');
+  let h = `<p class="ask">What is needed for the ${esc(EQ[k].t.toLowerCase())}?</p>` + radio('cond_' + k, e.cond, opts || [['repair', 'Repair the existing one', ''], ['new', 'Provide a complete new one', 'One quotation item; the description is filled from the name plate'], ['none', 'No work', '']], 'data-cond');
   return h;
 }
 function eqHTML() {
   const e = S.eq;
-  let h = `<p class="lede">First upload whatever name plate details you have (photos or PDF) for the transformer, motors and pumps, and fill in the details. They are used to choose the right SSR items and to write the quotation descriptions. Then say for each one whether it needs repair or a complete new piece.</p>`;
+  let h = `<p class="lede">Everything on this page is optional and only for reference. If you upload the name plates and fill in the details, the SSR items and quotation descriptions come out better. The only choice here is new, repair or no work for the transformer, motors and pumps. It decides which items the Prefill lists show.</p>`;
   h += `<fieldset class="eqc"><legend>Transformer</legend>${filesHTML('tf')}<div class="npgrid">${NP.map(([k, l, u]) => `<label class="fld"><span class="lb">${esc(l)}${u ? ` <i>${esc(u)}</i>` : ''}</span><input type="text" id="np_${k}" data-np="${k}" value="${esc(S.np[k])}"></label>`).join('')}<label class="fld"><span class="lb">Winding</span><select data-eqf="tf.wind" id="eq_tf_wind"><option${e.tf.wind !== 'Aluminium' ? ' selected' : ''}>Copper</option><option${e.tf.wind === 'Aluminium' ? ' selected' : ''}>Aluminium</option></select></label></div>
   ${condHTML('tf')}
-  ${e.tf.cond === 'repair' && e.tf.rmode === 'prefill' ? `<p class="ask">Type of repair</p>` + radio('rtype', e.tf.rtype, [['rewind', 'Burnt winding: rewinding and reconditioning', 'Like the Ragadapa-1 model: oil, coils, gaskets, bushings, drying, painting, transport'], ['service', 'Servicing only', 'Like the L8-9A model: oil filtration, topping up, routine maintenance']], 'data-rtype') : ''}
-  ${e.tf.cond === 'new' ? `<p class="ask">SSR item for the new transformer (when the kVA is listed)</p>` + radio('tfssr', e.tf.ssr, [['8.19.1', 'ELEC-8.19.1', 'Kirloskar / Voltamp / Crompton / ABB / Schneider … makes'], ['8.19.2', 'ELEC-8.19.2', 'Thota / Power Tech / KPEL / Elmag … makes (100 to 500 kVA)']], 'data-tfssr') : ''}</fieldset>`;
+</fieldset>`;
   h += `<div class="grid"><label class="fld"><span class="lb">Number of main pump sets in the scheme</span><input type="number" min="1" id="eq_sets" data-eqn="sets" value="${esc(e.sets)}"></label></div>`;
   ['motor', 'pump', 'vac'].forEach(k => {
-    h += `<fieldset class="eqc"><legend>${esc(EQ[k].t)}</legend>${filesHTML(k)}<div class="npgrid">${EQ[k].np.map(([f, l, u]) => `<label class="fld"><span class="lb">${esc(l)}${u ? ` <i>${esc(u)}</i>` : ''}</span><input type="text" id="eq_${k}_${f}" data-eqp="${k}.${f}" value="${esc(e[k].np[f])}"></label>`).join('')}</div>${condHTML(k)}${e[k].cond !== 'none' ? `<div class="grid"><label class="fld"><span class="lb">How many need this work?</span><input type="number" min="0" id="eq_${k}_nos" data-eqn="${k}.nos" value="${esc(e[k].nos)}"></label></div>` : ''}</fieldset>`;
+    h += `<fieldset class="eqc"><legend>${esc(EQ[k].t)}${k === 'vac' ? ' <small class="muted">(details only)</small>' : ''}</legend>${filesHTML(k)}<div class="npgrid">${EQ[k].np.map(([f, l, u]) => `<label class="fld"><span class="lb">${esc(l)}${u ? ` <i>${esc(u)}</i>` : ''}</span><input type="text" id="eq_${k}_${f}" data-eqp="${k}.${f}" value="${esc(e[k].np[f])}"></label>`).join('')}</div>${k === 'vac' ? '' : condHTML(k)}${k !== 'vac' && e[k].cond !== 'none' ? `<div class="grid"><label class="fld"><span class="lb">How many need this work?</span><input type="number" min="0" id="eq_${k}_nos" data-eqn="${k}.nos" value="${esc(e[k].nos)}"></label></div>` : ''}</fieldset>`;
   });
-  h += `<fieldset class="eqc"><legend>Pump house building</legend>${condHTML('phb', [['repair', 'Repairs to the existing building', 'Plastering, painting, floor, doors, windows, shutter, panel plinth'], ['new', 'New pump house building', 'Footings, columns, beams, slab, walls and finishes are added too'], ['none', 'No work', '']])}</fieldset>`;
   h += `<p class="msg">SSR 2026-27 check: motor rewinding is in the SSR only up to 15 HP (ELEC-5.14.7) and star-delta starters only up to 35 HP (ELEC-5.5.2). There is no SSR item for supply of large motors, pumps or vacuum pumps, so those are quotation items. The vacuum pump motor (usually 5 HP) can be rewound at the SSR rate. New transformers from 100 to 2000 kVA are in the SSR (ELEC-8.19.1 and 8.19.2).</p>`;
   return h;
 }
@@ -1446,8 +1441,8 @@ function parseNp(k, t) {
 }
 function eqSummary(sid) {
   const e = S.eq, c = ctxEq(), cl = { repair: 'repair', new: 'new', none: 'no work' };
-  const t = sid === 'tf' ? `Transformer: ${S.np.kva ? esc(S.np.kva) + ' kVA' : 'kVA not entered (315 kVA assumed)'} · ${cl[e.tf.cond]}${e.tf.cond === 'repair' ? (e.tf.rmode === 'prefill' ? ' · ' + (e.tf.rtype === 'rewind' ? 'rewinding' : 'servicing') : ' · items chosen by you') : ''}`
-    : `Motors ${c.hp} HP: ${cl[e.motor.cond]} (${c.mn}) · Pumps: ${cl[e.pump.cond]} (${c.pn}) · Vacuum pump: ${cl[e.vac.cond]} · Building: ${cl[e.phb.cond]}`;
+  const t = sid === 'tf' ? `Transformer: ${S.np.kva ? esc(S.np.kva) + ' kVA' : 'kVA not entered (315 kVA assumed)'} · ${cl[e.tf.cond]}`
+    : `Motors ${c.hp} HP: ${cl[e.motor.cond]} (${c.mn}) · Pumps: ${cl[e.pump.cond]} (${c.pn})`;
   return `<p class="msg eqsum">${t}. <button type="button" class="sm" data-gostep="np">Change name plates / new or repair</button></p>`;
 }
 function modeChoiceHTML(s) {
@@ -1457,15 +1452,14 @@ function modeChoiceHTML(s) {
 }
 function secHTML(s, st) {
   let h = (s.id === 'tf' || s.id === 'ph') ? eqSummary(s.id) : '';
-  if (!st.mode && !st.items.length) return h + modeChoiceHTML(s);
-  h += `<div class="modebar"><span>${st.mode === 'model' ? 'Model estimate prefilled. Remove or change any item.' : 'You are choosing the items.'}</span><button type="button" class="sm" data-refill="${s.id}">${st.mode === 'model' ? 'Prefill again with the latest name plates' : 'Add the model items'}</button>${st.mode === 'model' ? `<button type="button" class="sm" data-mode="own" data-sid="${s.id}">Switch to choosing myself</button>` : ''}${st.items.length ? `<button type="button" class="sm" data-finall="${s.id}" data-v="1">Finalise all</button><button type="button" class="sm" data-finall="${s.id}" data-v="0">Open all</button>` : ''}</div>`;
-  const gs = GORD.filter(g => SECG[s.id].includes(g) || st.items.some(it => grpOf(it) === g));
+  const gs = GORD.filter(g => st.items.some(it => grpOf(it) === g));
   const tot = {}; (E.secs.find(x => x.s.id === s.id) || { rows: [] }).rows.forEach(r => { const g = grpOf(r.it); tot[g] = (tot[g] || 0) + r.amt; });
   let n = 0;
   gs.forEach(g => {
     const list = st.items.map((it, i) => [it, i]).filter(([it]) => grpOf(it) === g);
-    h += `<section class="gsec g${g}"><h4 class="gh"><span class="gtag">${GRP[g]}</span><small>${list.length} item${list.length === 1 ? '' : 's'} · Rs ${f0(tot[g] || 0)}</small></h4><div class="items">${list.map(([it, i]) => { n++; return itemHTML(s, it, i, n); }).join('')}</div>${addBarHTML(s, g)}</section>`;
+    h += `<section class="gsec g${g}"><h4 class="gh"><span class="gtag">${GRP[g]}</span><small>${list.length} item${list.length === 1 ? '' : 's'} · Rs ${f0(tot[g] || 0)}</small></h4><div class="items">${list.map(([it, i]) => { n++; return itemHTML(s, it, i, n); }).join('')}</div></section>`;
   });
+  h += addBarHTML(s, st);
   return h;
 }
 function grpSel(key, it) { const g = grpOf(it); return `<select class="gsel" data-grp="${key}" aria-label="Group" id="g_${it.id}">${GORD.map(k => `<option value="${k}"${g === k ? ' selected' : ''}>${GRP[k]}</option>`).join('')}</select>`; }
@@ -1748,13 +1742,19 @@ function bindV6() {
   $$('[data-prevuse]').forEach(b => b.onclick = () => { const f = S.rep.prev[+b.dataset.prevuse]; S.rep.hist = (S.rep.hist ? S.rep.hist + '\n' : '') + f.x.trim(); recalc(true); toast('Text added to the history. Shorten it to the main points.'); });
   // simpler item entry
   $$('[data-addp]').forEach(b => b.onclick = () => {
-    const sid = STEPS[step].id, it = newItem(); it.grp = b.dataset.addp;
+    const sid = STEPS[step].id, it = newItem(); if (b.dataset.addp) it.grp = b.dataset.addp;
     if (b.dataset.v === 'Q') Object.assign(it, { stage: 'done', part: 'Q', code: 'Quotation', k: 'q', src: 'Not in SSR', desc: '', unit: 'No', q: [{ ag: '', rate: 0 }, { ag: '', rate: 0 }, { ag: '', rate: 0 }] });
     else it.pick = { part: b.dataset.v };
     S.sec[sid].items.push(it); if (!S.sec[sid].mode) S.sec[sid].mode = 'own'; MP = ''; recalc(true);
     const c = $('#card_' + it.id); if (c) { c.scrollIntoView({ block: 'center' }); const t = $('#qd_' + it.id); if (t) t.focus(); }
   });
   $$('[data-addm]').forEach(b => b.onclick = () => { MP = MP === b.dataset.addm ? '' : b.dataset.addm; renderStep(); const p = $('#mpick'); if (p) p.scrollIntoView({ block: 'nearest' }); });
+  $$('[data-pf]').forEach(b => b.onclick = () => { MP = MP.split(':')[0] === b.dataset.pf ? '' : b.dataset.pf; renderStep(); const p = $('#mpick'); if (p) p.scrollIntoView({ block: 'nearest' }); });
+  $$('[data-pfs]').forEach(b => b.onclick = () => { const v = b.dataset.pfs, [sid, g, how] = v.split(':');
+    if (how === 'all') { const add = modelItems(sid).filter(it => grpOf(it) === g && !it.opt); S.sec[sid].items = S.sec[sid].items.concat(add); S.sec[sid].mode = 'own'; MP = ''; recalc(true); toast(add.length + ' ' + GRP[g].toLowerCase() + ' items added. Edit or remove any of them, then finalise.'); return; }
+    MP = v; renderStep(); const p = $('#mpick'); if (p) p.scrollIntoView({ block: 'nearest' }); });
+  $$('[data-pfg]').forEach(b => b.onclick = () => { MP = MP === b.dataset.pfg ? '' : b.dataset.pfg; renderStep(); const p = $('#mpick'); if (p) p.scrollIntoView({ block: 'start' }); });
+  $$('[data-mpone]').forEach(b => b.onclick = () => { const sid = MP.split(':')[0], it = MPL[+b.dataset.mpone]; if (!it) return; S.sec[sid].items.push(it); S.sec[sid].mode = 'own'; recalc(true); toast('Item added. Edit it, press Finalise item, then choose the next one from the list below.'); const c = $('#card_' + it.id); if (c) c.scrollIntoView({ block: 'start' }); });
   const ma = $('#mpAdd'); if (ma) ma.onclick = () => { const sid = MP.split(':')[0], pick = $$('[data-mpi]').filter(x => x.checked).map(x => MPL[+x.dataset.mpi]); if (!pick.length) { toast('Tick the items to add.'); return; } S.sec[sid].items = S.sec[sid].items.concat(pick); if (!S.sec[sid].mode) S.sec[sid].mode = 'own'; MP = ''; recalc(true); toast(pick.length + ' item' + (pick.length > 1 ? 's' : '') + ' added from the model.'); };
   const mx = $('#mpClose'); if (mx) mx.onclick = () => { MP = ''; renderStep(); };
   $$('[data-ed]').forEach(b => b.onclick = () => { const { it } = itemAt(b.dataset.ed); if (it.sd == null) it.sd = it.desc; it.ed = !it.ed; rerenderCard(b.dataset.ed); if (it.ed) { const t = $('#ed_' + it.id); if (t) t.focus(); } });
@@ -1762,15 +1762,25 @@ function bindV6() {
   $$('[data-finall]').forEach(b => b.onclick = () => { const v = b.dataset.v === '1'; S.sec[b.dataset.finall].items.forEach(it => { if (it.stage === 'done') it.fin = v; }); recalc(true); });
   const x2 = $('#xl2'); if (x2) x2.onclick = exportExcel;
 }
-function addBarHTML(s, g) {
-  const key = s.id + ':' + g, ps = ['I', 'II', 'III', 'IV'].filter(p => s.parts.includes(p));
-  return `<div class="additem addbar"><span class="ablab">Add a ${GRP[g].toLowerCase()} item from</span><div class="abopts"><button type="button" class="sm abm${MP === key ? ' on' : ''}" data-addm="${key}">Model list of this section</button>${ps.map(p => `<button type="button" class="sm" data-addp="${g}" data-v="${p}" title="${esc(PARTS[p].s)}">SSR ${PARTS[p].t}</button>`).join('')}<button type="button" class="sm abq" data-addp="${g}" data-v="Q">Quotation (not in SSR)</button></div></div>${MP === key ? modelPickHTML(s, g) : ''}`;
+function addBarHTML(s, st) {
+  const ps = ['I', 'II', 'III', 'IV'].filter(p => s.parts.includes(p)), on = MP.split(':')[0] === s.id;
+  return `<div class="additem addbar" id="addbar"><span class="ablab">${st.items.length ? 'Add another item from' : 'Add an item from'}</span><div class="abopts">${ps.map(p => `<button type="button" class="sm" data-addp="" data-v="${p}" title="${esc(PARTS[p].s)}">SSR ${PARTS[p].t}</button>`).join('')}<button type="button" class="sm abq" data-addp="" data-v="Q">Quotation (not in SSR)</button><button type="button" class="sm abm${on ? ' on' : ''}" data-pf="${s.id}">Prefill</button></div>${st.items.length > 1 ? `<div class="abopts pfall"><button type="button" class="sm" data-finall="${s.id}" data-v="1">Finalise all</button><button type="button" class="sm" data-finall="${s.id}" data-v="0">Open all</button></div>` : ''}</div>${on ? prefillAskHTML(s) : ''}`;
+}
+function prefillAskHTML(s) {
+  const [, g, how] = MP.split(':');
+  if (!g) return `<div class="mpick" id="mpick"><p class="ask">Prefill from the ${esc(s.t.toLowerCase())} model. Which branch?</p><div class="abopts">${SECG[s.id].map(x => `<button type="button" class="sm abm" data-pfs="${s.id}:${x}">${GRP[x]}</button>`).join('')}<button type="button" class="sm" id="mpClose">Cancel</button></div></div>`;
+  if (!how) { const n = modelItems(s.id).filter(it => grpOf(it) === g).length; return `<div class="mpick" id="mpick"><p class="ask">${GRP[g]} items of the ${esc(s.t.toLowerCase())}: ${n} in the model list. How do you want to add them?</p>${n ? `<div class="abopts"><button type="button" class="sm okb" data-pfs="${s.id}:${g}:all">Prefill all at once</button><button type="button" class="sm abm" data-pfs="${s.id}:${g}:one">One by one</button><button type="button" class="sm" data-pfs="${s.id}">Back</button><button type="button" class="sm" id="mpClose">Cancel</button></div><p class="muted">"All at once" skips the optional items. You can edit or remove any item afterwards.</p>` : `<p class="muted">No ${GRP[g].toLowerCase()} items in the model list for this section with the present name plate choices.</p><div class="abopts"><button type="button" class="sm" data-pfs="${s.id}">Back</button><button type="button" class="sm" id="mpClose">Cancel</button></div>`}</div>`; }
+  return modelPickHTML(s, g);
 }
 function modelPickHTML(s, g) {
   const have = S.sec[s.id].items.filter(x => x.stage === 'done');
   MPL = modelItems(s.id).filter(it => grpOf(it) === g);
-  const inn = it => have.some(x => it.auto ? x.auto === it.auto : x.code === it.code && x.part === it.part);
-  return `<div class="mpick" id="mpick"><p class="ask">${esc(s.t)} model: ${GRP[g].toLowerCase()} items</p>${MPL.length ? `<div class="mplist">${MPL.map((it, j) => `<label class="mpi${inn(it) ? ' had' : ''}"><input type="checkbox" data-mpi="${j}" ${inn(it) || it.opt ? '' : 'checked'}><span>${it.set ? `<em class="mset">${esc(it.set)} (optional)</em> ` : it.opt ? '<em class="mset">(optional)</em> ' : ''}<b>${esc(it.part === 'Q' ? 'Quotation' : it.cd ? 'Rate analysis' : it.code)}</b> ${esc(shortD(it.desc, 120))}${inn(it) ? ' <i>(already in the estimate)</i>' : ''}</span></label>`).join('')}</div><div class="addrow"><button type="button" class="primary" id="mpAdd">Add ticked items</button><button type="button" class="sm" id="mpClose">Close</button></div>` : `<p class="muted">The model has no ${GRP[g].toLowerCase()} items for this section yet. Upload the model estimate and they will be added here.</p><button type="button" class="sm" id="mpClose">Close</button>`}</div>`;
+  const inn = it => have.some(x => it.auto ? x.auto === it.auto : it.cd ? x.cd && x.desc === it.desc : x.code === it.code && x.part === it.part && (x.rows[0] || {}).d === (it.rows[0] || {}).d);
+  return `<div class="mpick" id="mpick"><p class="ask">Prefill: ${esc(s.t.toLowerCase())}, ${GRP[g].toLowerCase()} items. Press Add on one item. It opens above for editing; finalise it, then come back here for the next.</p>${MPL.length ? `<div class="mplist">${MPL.map((it, j) => `<div class="mpi${inn(it) ? ' had' : ''}"><span>${it.set ? `<em class="mset">${esc(it.set)} (optional)</em> ` : it.opt ? '<em class="mset">(optional)</em> ' : ''}<b>${esc(it.part === 'Q' ? 'Quotation' : it.cd ? 'Rate analysis' : it.code)}</b> ${esc(shortD(it.desc, 130))}${it.rows[0] && it.rows[0].d ? ` <i class="mrow">· ${esc(it.rows[0].d)}</i>` : ''}${inn(it) ? ' <i>(already added)</i>' : ''}</span><button type="button" class="sm${inn(it) ? '' : ' okb'}" data-mpone="${j}">${inn(it) ? 'Add again' : 'Add'}</button></div>`).join('')}</div><div class="addrow"><button type="button" class="sm" id="mpClose">Close</button></div>` : `<p class="muted">No ${GRP[g].toLowerCase()} items in the prefill list for this section with the present name plate choices.</p><button type="button" class="sm" id="mpClose">Close</button>`}</div>`;
+}
+function prefillBarHTML(s, st) {
+  const gs = SECG[s.id], pg = MP.split(':')[0] === s.id ? MP.split(':')[1] : '';
+  return `<div class="pfbar"><span class="ablab">Prefill an item:</span><div class="abopts">${gs.map(g => `<button type="button" class="sm abm${pg === g ? ' on' : ''}" data-pfg="${s.id}:${g}">${GRP[g]}</button>`).join('')}</div>${st.items.length ? `<div class="abopts pfall"><button type="button" class="sm" data-finall="${s.id}" data-v="1">Finalise all</button><button type="button" class="sm" data-finall="${s.id}" data-v="0">Open all</button></div>` : ''}</div>${pg ? modelPickHTML(s, pg) : ''}`;
 }
 function compactHTML(s, it, i, key, dn) {
   const qty = itemQty(it), rate = itemRate(it), isQ = it.part === 'Q';
@@ -1869,7 +1879,7 @@ MODEL.tf = MODEL.tf.concat([
   { g: 'C', code: 'ELEC-10.3.1', rows: () => [R5('25 x 6 mm copper strip for lightning arrester earthing, 10 m x 1.522 kg/m x 2', '10*1.522*2')], n: 'As in the L-7, L8-9A, Ragadapa-1 and Matur estimates.' },
   { g: 'C', cd: CDX.gibolt, rows: () => [R5('G.I. bolts, nuts and washers for earthing connections', 1, 5)] },
   { g: 'C', q: 'tfPaint', rows: () => [R5('Painting of transformer yard structures', 1)] },
-  { g: 'E', code: 'ELEC-8.18.14(a)', w: () => isRep('tf') && S.eq.tf.rtype === 'rewind', rows: c => [R5('Filtration of the transformer oil at the workshop', 1, c.oil)], n: 'As in the L-14 rewinding estimate.' },
+  { g: 'E', code: 'ELEC-8.18.14(a)', w: () => isRep('tf'), rows: c => [R5('Filtration of the transformer oil at the workshop', 1, c.oil)], n: 'As in the L-14 rewinding estimate.' },
   { g: 'E', q: 'lbs', opt: 1, set: 'Gandhinagar model', rows: () => [R5('Servicing of 11 kV load break switch', 1)] }
 ]);
 MODEL.ph = [
@@ -1891,13 +1901,13 @@ MODEL.ph = [
   { g: 'M', cd: CDX.pumpOH, w: () => isRep('pump'), rows: c => [R5('Overhauling of pumps', c.pn)], n: 'Rate analysed like the L-7 / R-3 / R-4 estimates; bearing and spare prices are market rates, check them.' },
   { g: 'M', q: 'pumpNew', w: () => isNew('pump'), rows: c => [R5('New pumps', c.pn)] },
   { g: 'M', q: 'coupler', w: () => isRep('pump') || isRep('motor'), rows: c => [R5('Coupling sets', c.pn || c.mn)] },
-  { g: 'M', q: 'cplBolts', opt: 1, rows: () => [R5('Coupler bolts with bushes', 30)] },
-  { g: 'M', q: 'impRing', opt: 1, rows: c => [R5('Impeller ring sets', c.pn || 1)] },
+  { g: 'M', q: 'cplBolts', opt: 1, w: () => isRep('pump') || isRep('motor'), rows: () => [R5('Coupler bolts with bushes', 30)] },
+  { g: 'M', q: 'impRing', opt: 1, w: () => isRep('pump'), rows: c => [R5('Impeller ring sets', c.pn || 1)] },
   { g: 'M', cd: CDX.vacOH, w: () => isRep('vac'), rows: c => [R5('Overhauling of vacuum pump', c.vn)] },
   { g: 'M', q: 'vacNew', w: () => isNew('vac'), rows: c => [R5('New vacuum pump', c.vn)] },
   { g: 'M', q: 'vacPulley', opt: 1, rows: c => [R5('Vacuum pump coupler / pulley', c.vn || 1)] },
-  { g: 'M', q: 'rope', rows: () => [R5('Gland packing rope', 1, 10)] },
-  { g: 'M', q: 'studs', opt: 1, rows: () => [R5('Packing studs', 12)] },
+  { g: 'M', q: 'rope', w: () => isRep('pump'), rows: () => [R5('Gland packing rope', 1, 10)] },
+  { g: 'M', q: 'studs', opt: 1, w: () => isRep('pump'), rows: () => [R5('Packing studs', 12)] },
   { g: 'M', cd: CDX.grease, rows: c => [R5('Bearing grease, 10 kg per pump set', c.sets, 10)] },
   { g: 'M', q: 'gun', rows: () => [R5('Grease gun', 1)] },
   { g: 'M', code: 'TBSP-G.I-03', rows: () => [R5('25 mm GI pipe for the vacuum / priming line', 1, 20)] },
@@ -1908,11 +1918,10 @@ MODEL.ph = [
   { g: 'M', code: 'TBSP-G.III-24', opt: 1, rows: () => [R5('40 mm bronze ball valves', 3)] },
   // ---- Electrical
   { g: 'E', q: 'motorNew', w: () => isNew('motor'), rows: c => [R5('New motors ' + c.hp + ' HP', c.mn)] },
-  { g: 'E', code: c => sdTier(c.hp) ? 'ELEC-5.5.2(' + sdTier(c.hp) + ')' : null, q: 'starterQ', w: () => isNew('motor'), rows: c => [R5('Star-delta starters for the new motors', c.mn)], n: 'SSR star-delta starters go up to 35 HP (ELEC-5.5.2). Above that it is a quotation item.' },
   { g: 'E', code: c => c.hp <= 15 ? 'ELEC-5.14.7(' + rewTier(c.hp) + ')' : null, w: c => isRep('motor') && c.hp <= 15, rows: c => [R5('Rewinding of ' + c.hp + ' HP motors', c.mn)] },
   { g: 'E', cd: CDX.rewind, w: () => isRep('motor'), rows: c => [R5('Rewinding of ' + c.hp + ' HP motors', c.mn)], n: 'SoR has rewinding only up to 15 HP, so the 12.5-15 HP rate is taken per HP (pro-rata), as in the L-7, R-3 and R-4 estimates. Use a quotation instead if your office prefers.' },
   { g: 'E', cd: CDX.mbear, w: () => isRep('motor'), rows: c => [R5('Drive end and non drive end bearings', c.mn ? '2x' + c.mn : 2)] },
-  { g: 'E', q: 'termPlate', opt: 1, rows: c => [R5('Motor terminal plates', c.mn || 1)] },
+  { g: 'E', q: 'termPlate', opt: 1, w: () => isRep('motor'), rows: c => [R5('Motor terminal plates', c.mn || 1)] },
   { g: 'E', q: 'contactor', w: () => !isNew('motor'), rows: c => [R5('Main, star and delta contactors', c.mn ? '3x' + c.mn : 3)] },
   { g: 'E', q: 'timer', w: () => !isNew('motor'), rows: c => [R5('Star-delta timers', c.mn || 1)] },
   { g: 'E', q: 'olr', w: () => !isNew('motor'), rows: c => [R5('Thermal overload relays', c.mn || 1)] },
@@ -2035,7 +2044,7 @@ function fillModel(sid, replace) {
 async function boot() {
   try { const r = await fetch('ssr2026.json'); prepData(await r.json()); }
   catch (e) { $('#form').innerHTML = '<p class="warn">The SSR 2026-27 data file (ssr2026.json) could not be loaded. Keep it in the same folder as this page.</p>'; return; }
-  if (!load()) { S = baseState(); EXAMPLES.ragadapa.apply(S); $('#presetNote').textContent = EXAMPLES.ragadapa.note; }
+  if (!load()) { S = baseState(); $('#presetNote').textContent = 'New estimate. To see a filled example, choose one from "Load an example".'; }
   $('#preset').innerHTML = '<option value="">Load an example…</option>' + Object.keys(EXAMPLES).map(k => `<option value="${k}">${esc(EXAMPLES[k].label)}</option>`).join('');
   $('#preset').onchange = e => { if (e.target.value) { applyPreset(e.target.value); e.target.value = ''; } };
   $('#xl').onclick = exportExcel; $('#sv').onclick = exportJSON;
