@@ -380,7 +380,7 @@ textarea.reptxt,#rep_hist{width:100%;box-sizing:border-box;font:14px/1.5 var(--f
 </div></section>
 
 <section class="how" id="how"><div class="wrap">
-  <div><b>01</b><h4>Name plates (optional)</h4><p>Upload or type the name plate details if you have them, and say for the transformer, motors and pumps: repair, new or no work.</p></div>
+  <div><b>01</b><h4>Name plates (optional)</h4><p>Upload or type the name plate details if you have them, and say for the transformer, motors, pumps, vacuum pump and vacuum pump motor: repair, new or no work.</p></div>
   <div><b>02</b><h4>Add items</h4><p>In each section, add an item from SSR Part-I to IV, a quotation, or Prefill (choose Civil, Mechanical or Electrical, then all at once or one by one).</p></div>
   <div><b>03</b><h4>Measure it</h4><p>Under the item, enter description, Nos, L, B and D. Press "+ Add measurement" for more rows, edit the description if needed, then "Finalise item".</p></div>
   <div><b>04</b><h4>Not in SSR?</h4><p>Make it a quotation item: write the description and enter the least quoted agency rate. A comparative statement is compiled.</p></div>
@@ -690,7 +690,7 @@ const EXAMPLES = {
       Object.assign(s.np, { kva: '315', make: 'Example make', srno: 'Example 12345', year: '2012', ihv: '16.5', ilv: '420', imp: '4.5', tap: 'Off-circuit, ±5% in 2.5% steps', oil: '450', wt: '1650', loc: 'Pump house yard', cond: 'Oil leakage, low BDV (example)' });
       const sor = (code, rows) => { const x = IDX.find(i => i.c === code); return Object.assign(newItem(), { stage: 'done', part: x.part, code: x.c, desc: x.d, unit: x.u, rate: r1(x.r), src: x.src, k: x.k, rows }); };
       const R = (d, n, l, b, dp) => ({ d, n: n == null ? '' : String(n), l: l == null ? '' : String(l), b: b == null ? '' : String(b), dp: dp == null ? '' : String(dp) });
-      Object.assign(s.eq.motor.np, { hp: '80', rpm: '1440', volt: '415' }); s.eq.sets = 3; s.eq.motor.nos = 3; s.eq.pump.nos = 3; s.eq.vac.np.hp = '5';
+      Object.assign(s.eq.motor.np, { hp: '80', rpm: '1440', volt: '415' }); s.eq.sets = 3; s.eq.motor.nos = 3; s.eq.pump.nos = 3; s.eq.vacm.np.hp = '5';
       ['ca80', 'ca40', 'ca20', 'ca10'].forEach(k => s.lead[k] = { src: 'Thettekunta (example)', mr: '39', ct: '' });
       s.lead.msand = { src: 'Thettekunta (example)', mr: '39', ct: '' };
       s.lead.sand = { src: 'Ramadugu (example)', mr: '34', ct: '' }; s.lead.sands = { src: 'Ramadugu (example)', mr: '34', ct: '' };
@@ -1142,7 +1142,7 @@ function buildWorkbook() {
   if (E.quotes.length) { const ag = agencyList(); const ca = [[title], ['COMPARATIVE STATEMENT OF QUOTATIONS'], ['S.No', 'Description', 'Qty', 'Unit'].concat(ag.map(a => 'Quoted rate excl. GST by ' + a)).concat(['Lowest rate', 'Rate adopted'])]; E.quotes.forEach((q, i) => { const qi = quoteInfo(q.it); ca.push([i + 1, q.it.desc, q.qty, q.it.unit].concat(ag.map(a => { const o = q.it.q.find(o => (o.ag || '').trim() === a); return o && +o.rate ? +o.rate : ''; })).concat([qi.low ? qi.low.r : '', q.rate])); }); add('Comparative', ca, [6, 70, 10, 7].concat(ag.map(() => 18)).concat([14, 14])); }
   const cl = { repair: 'Repair', new: 'Complete new', none: 'No work' };
   const npS = [[title], ['NAME PLATE DETAILS'], [], ['TRANSFORMER: ' + cl[S.eq.tf.cond]]].concat(NP.map(([k, l, u]) => [l, S.np[k] ? S.np[k] + (u ? ' ' + u : '') : ''])).concat([['Winding', S.eq.tf.wind]]);
-  ['motor', 'pump', 'vac'].forEach(k => { npS.push([], [EQ[k].t.toUpperCase() + ': ' + cl[S.eq[k].cond] + (S.eq[k].cond !== 'none' ? ', ' + S.eq[k].nos + ' No.' : '')]); EQ[k].np.forEach(([f, l, u]) => npS.push([l, S.eq[k].np[f] ? S.eq[k].np[f] + (u ? ' ' + u : '') : ''])); });
+  ['motor', 'pump', 'vac', 'vacm'].forEach(k => { npS.push([], [EQ[k].t.toUpperCase() + ': ' + cl[S.eq[k].cond] + (S.eq[k].cond !== 'none' ? ', ' + S.eq[k].nos + ' No.' : '')]); EQ[k].np.forEach(([f, l, u]) => npS.push([l, S.eq[k].np[f] ? S.eq[k].np[f] + (u ? ' ' + u : '') : ''])); });
   add('Name Plates', npS, [36, 44]);
   const secs5 = E.secs.filter(s => s.rows.length);
   if (E.pa.length) add('Consolidated Qty', [[title], ['CONSOLIDATED QUANTITIES (SAME ITEM FROM ALL SECTIONS)'], ['S.No', 'Item code', 'Description', 'Unit'].concat(secs5.map(s => s.s.t)).concat(['Total qty'])].concat(E.pa.map((g, i) => [i + 1, g.code, g.desc, g.unit].concat(secs5.map(s => { const p = g.parts.filter(x => x[0] === s.s.t).reduce((a, x) => a + x[1], 0); return p ? r3(p) : ''; })).concat([g.qty]))), [6, 18, 70, 7].concat(secs5.map(() => 14)).concat([12]));
@@ -1186,7 +1186,8 @@ const EQ = {
   tf: { t: 'Transformer', ico: 'TR' },
   motor: { t: 'Motors (main pump sets)', ico: 'M', np: [['hp', 'Rating', 'HP'], ['kw', 'Rating', 'kW'], ['volt', 'Voltage', 'V'], ['amp', 'Full load current', 'A'], ['rpm', 'Speed', 'RPM'], ['make', 'Make', ''], ['srno', 'Serial no.', ''], ['frame', 'Frame size', ''], ['type', 'Type (squirrel cage / slip ring)', ''], ['mount', 'Mounting (horizontal / vertical)', ''], ['ins', 'Insulation class', ''], ['eff', 'Efficiency', '%'], ['year', 'Year of manufacture', ''], ['cond', 'Present condition', '']] },
   pump: { t: 'Pumps (main pump sets)', ico: 'P', np: [['make', 'Make', ''], ['type', 'Type (horizontal centrifugal / VT / mixed flow)', ''], ['model', 'Model', ''], ['srno', 'Serial no.', ''], ['q', 'Discharge', 'lps'], ['h', 'Total head', 'm'], ['rpm', 'Speed', 'RPM'], ['suc', 'Suction size', 'mm'], ['del', 'Delivery size', 'mm'], ['kw', 'Power input', 'kW'], ['imp', 'Impeller dia', 'mm'], ['eff', 'Efficiency', '%'], ['year', 'Year of manufacture', ''], ['cond', 'Present condition', '']] },
-  vac: { t: 'Vacuum pump (priming)', ico: 'V', np: [['make', 'Make', ''], ['type', 'Type (water ring / dry)', ''], ['model', 'Model', ''], ['hp', 'Motor rating', 'HP'], ['rpm', 'Speed', 'RPM'], ['cap', 'Capacity', 'm³/hr'], ['vac', 'Vacuum', 'mm Hg'], ['srno', 'Serial no.', ''], ['year', 'Year of manufacture', ''], ['cond', 'Present condition', '']] },
+  vac: { t: 'Vacuum pump (priming)', ico: 'V', np: [['make', 'Make', ''], ['type', 'Type (water ring / dry)', ''], ['model', 'Model', ''], ['rpm', 'Speed', 'RPM'], ['cap', 'Capacity', 'm³/hr'], ['vac', 'Vacuum', 'mm Hg'], ['srno', 'Serial no.', ''], ['year', 'Year of manufacture', ''], ['cond', 'Present condition', '']] },
+  vacm: { t: 'Vacuum pump motor', ico: 'VM', np: [['hp', 'Rating', 'HP'], ['kw', 'Rating', 'kW'], ['volt', 'Voltage', 'V'], ['amp', 'Full load current', 'A'], ['rpm', 'Speed', 'RPM'], ['make', 'Make', ''], ['srno', 'Serial no.', ''], ['frame', 'Frame size', ''], ['year', 'Year of manufacture', ''], ['cond', 'Present condition', '']] },
   phb: { t: 'Pump house building', ico: 'PH' }
 };
 function eqBase() {
@@ -1195,8 +1196,9 @@ function eqBase() {
     motor: { cond: 'repair', rmode: 'prefill', nos: 3, np: Object.fromEntries(EQ.motor.np.map(f => [f[0], ''])) },
     pump: { cond: 'repair', rmode: 'prefill', nos: 3, np: Object.fromEntries(EQ.pump.np.map(f => [f[0], ''])) },
     vac: { cond: 'repair', rmode: 'prefill', nos: 1, np: Object.fromEntries(EQ.vac.np.map(f => [f[0], ''])) },
+    vacm: { cond: 'repair', rmode: 'prefill', nos: 1, np: Object.fromEntries(EQ.vacm.np.map(f => [f[0], ''])) },
     phb: { cond: 'repair', rmode: 'prefill' },
-    files: { tf: [], motor: [], pump: [], vac: [] }, sets: 3, asked: false
+    files: { tf: [], motor: [], pump: [], vac: [], vacm: [] }, sets: 3, asked: false
   };
 }
 const nnum = v => { const m = String(v == null ? '' : v).replace(/,/g, '').match(/\d+(\.\d+)?/); return m ? +m[0] : 0; };
@@ -1205,7 +1207,7 @@ function ctxEq() {
   let hp = nnum(e.motor.np.hp) || (nnum(e.motor.np.kw) ? Math.round(nnum(e.motor.np.kw) / 0.746) : 0);
   if (!hp) { const m = String(S.proj.pumps || '').match(/(\d+(?:\.\d+)?)\s*HP/i); hp = m ? +m[1] : 80; }
   const sets = Math.max(1, Math.round(+e.sets || 1));
-  return { kva, hp, sets, mn: Math.max(0, Math.round(+e.motor.nos || 0)), pn: Math.max(0, Math.round(+e.pump.nos || 0)), vn: Math.max(0, Math.round(+e.vac.nos || 0)), vhp: nnum(e.vac.np.hp) || 5, oil: nnum(S.np.oil) || 400, wind: e.tf.wind === 'Aluminium' ? 'b' : 'a' };
+  return { kva, hp, sets, mn: Math.max(0, Math.round(+e.motor.nos || 0)), pn: Math.max(0, Math.round(+e.pump.nos || 0)), vn: Math.max(0, Math.round(+e.vac.nos || 0)), vmn: Math.max(0, Math.round(+e.vacm.nos || 0)), vhp: nnum(e.vacm.np.hp) || (nnum(e.vacm.np.kw) ? Math.round(nnum(e.vacm.np.kw) / 0.746 * 10) / 10 : 0) || nnum(e.vac.np.hp) || 5, oil: nnum(S.np.oil) || 400, wind: e.tf.wind === 'Aluminium' ? 'b' : 'a' };
 }
 /* ---------- helpers that choose the SSR sub-item by capacity ---------- */
 const kvaAB = (k, cut) => k <= (cut || 315) ? 'a' : 'b';
@@ -1241,7 +1243,8 @@ const QD = {
   pumpNew: c => `Supply, delivery at site, erection, testing and commissioning of ${npTxt('pump', 'type') || 'horizontal split casing / end suction centrifugal'} pump of ${npTxt('pump', 'q', 'lps') || '…… lps'} discharge at ${npTxt('pump', 'h', 'm') || '…… m'} total head, ${npTxt('pump', 'rpm') || '1450'} RPM, suction ${npTxt('pump', 'suc', 'mm') || '…… mm'} and delivery ${npTxt('pump', 'del', 'mm') || '…… mm'}, with cast iron casing, bronze impeller, stainless steel shaft and sleeve, gland packing / mechanical seal, suitable for direct coupling to ${c.hp} HP motor, complete with common base frame, flexible coupling with guard, foundation bolts, pressure gauge and compound gauge, including performance test certificate, transportation, erection on the foundation, alignment and all incidental charges, to replace the existing pump${idTxt('pump')}, complete as directed by the Engineer-in-charge.`,
   pumpRep: () => `Complete overhauling of the ${npTxt('pump', 'type') || 'centrifugal'} pump${idTxt('pump')}${npTxt('pump', 'q', 'lps') ? ' of ' + npTxt('pump', 'q', 'lps') + ' at ' + (npTxt('pump', 'h', 'm') || '…') + ' head' : ''}: dismantling from the foundation, transportation to the workshop and back, replacing the worn out impeller wearing rings, shaft sleeve, bearings (SKF / FAG / NBC), gland packing, gaskets, nuts and bolts, dynamic balancing of the impeller, machining the shaft where needed, re-assembly, re-erection, alignment with the motor, testing and trial run for the rated discharge, including all materials, labour and incidental charges, complete as directed by the Engineer-in-charge.`,
   coupler: c => `Supply and fixing of flexible pin-bush coupling set (two cast iron coupling halves, pins, rubber bushes, nuts and bolts) suitable for the ${c.hp} HP motor and pump set, including removing the damaged coupling, boring and keyway to suit the shafts, alignment and all incidental charges, complete as directed by the Engineer-in-charge.`,
-  vacNew: c => `Supply, delivery at site, erection, testing and commissioning of ${npTxt('vac', 'type') || 'water ring'} vacuum pump of ${npTxt('vac', 'cap', 'm³/hr') || '…… m³/hr'} capacity suitable for priming the main pumps, coupled with ${c.vhp} HP, 415 V, 3 phase, 1440 RPM motor on a common base frame, with DOL starter, vacuum gauge, non-return valve, water tank, interconnecting G.I. piping and valves to each main pump, including transportation, foundation bolts, alignment, connections and all incidental charges, to replace the existing vacuum pump${idTxt('vac')}, complete as directed by the Engineer-in-charge.`,
+  vacNew: c => `Supply, delivery at site, erection, testing and commissioning of ${npTxt('vac', 'type') || 'water ring'} vacuum pump${npTxt('vac', 'make') ? ' (make ' + npTxt('vac', 'make') + ' or equivalent)' : ''} of ${npTxt('vac', 'cap', 'm³/hr') || '…… m³/hr'} capacity${npTxt('vac', 'vac') ? ' and ' + npTxt('vac', 'vac', 'mm Hg') + ' vacuum' : ''}, ${npTxt('vac', 'rpm') || '1440'} RPM, suitable for priming the main pumps and for coupling with ${c.vhp} HP motor, on M.S. base frame, with vacuum gauge, non-return valve, water tank, interconnecting G.I. piping and valves to each main pump, including transportation, foundation bolts, alignment, connections and all incidental charges, to replace the existing vacuum pump${idTxt('vac')}, complete as directed by the Engineer-in-charge.`,
+  vacmNew: c => `Supply, delivery at site, erection, testing and commissioning of ${c.vhp} HP (${Math.round(c.vhp * 0.746 * 10) / 10} kW), ${npTxt('vacm', 'volt') || '415'} V ±10%, 3 phase, 50 Hz, ${npTxt('vacm', 'rpm') || '1440'} RPM, squirrel cage induction motor, horizontal foot mounted, TEFC, IP 55, class F insulation, conforming to IS 12615 (IE2), for driving the vacuum pump, including transportation, foundation bolts, coupling / pulley, alignment with the vacuum pump, cable end connections and all incidental charges, to replace the existing vacuum pump motor${idTxt('vacm')}, complete as directed by the Engineer-in-charge.`,
   vacRep: () => `Complete overhauling of the vacuum pump${idTxt('vac')}: dismantling, transportation to the workshop and back, replacing the worn out impeller, bearings, mechanical seal / gland packing and gaskets, cleaning of the water ring chamber and piping, re-assembly, re-erection, alignment, testing for the rated vacuum, including all materials, labour and incidental charges, complete as directed by the Engineer-in-charge.`,
   grease: () => 'Supply of lithium soap based NLGI grade-2 extreme pressure bearing grease (Servogem EP-2 or equivalent) to the work site in sealed containers, including transportation and all incidental charges.',
   gun: () => 'Supply of heavy duty hand operated grease gun of 1 kg capacity with flexible hose and nozzle to the work site.',
@@ -1255,14 +1258,20 @@ const QD = {
   trash: () => 'Fabrication, supply and fixing of trash rack for the intake / sump made of M.S. flats 50 x 8 mm at 50 mm clear spacing in M.S. angle frame 65 x 65 x 6 mm, with lifting hooks, including painting with zinc rich primer and two coats of epoxy paint, complete as directed by the Engineer-in-charge.',
   panelStr: () => 'Construction of panel board plinth and cable trench in the pump house: R.C.C. plinth 300 mm high, cable trench 450 mm wide x 450 mm deep with M.S. chequered plate covers 6 mm thick in M.S. angle frame, including all materials and labour, complete as directed by the Engineer-in-charge.'
 };
-const NPQ = ['tfNew', 'motorNew', 'motorRew', 'starterQ', 'contactor', 'pumpNew', 'pumpRep', 'coupler', 'vacNew', 'vacRep'];
-const QUN = { tfNew: 'No', fence: 'No', gate: 'No', arms: 'Set', acsr: 'Rmt', motorNew: 'No', motorRew: 'No', starterQ: 'No', contactor: 'No', timer: 'No', pumpNew: 'No', pumpRep: 'Job', coupler: 'Set', vacNew: 'No', vacRep: 'Job', grease: 'Kg', gun: 'No', rope: 'Kg', airv: 'Job', valveRep: 'Job', djoint: 'No', msplate: 'Kg', isupp: 'Kg', pmLeak: 'Job', trash: 'Sqm', panelStr: 'LS' };
+const NPQ = ['tfNew', 'motorNew', 'motorRew', 'starterQ', 'contactor', 'pumpNew', 'pumpRep', 'coupler', 'vacNew', 'vacRep', 'vacmNew'];
+const QUN = { tfNew: 'No', fence: 'No', gate: 'No', arms: 'Set', acsr: 'Rmt', motorNew: 'No', motorRew: 'No', starterQ: 'No', contactor: 'No', timer: 'No', pumpNew: 'No', pumpRep: 'Job', coupler: 'Set', vacNew: 'No', vacRep: 'Job', vacmNew: 'No', grease: 'Kg', gun: 'No', rope: 'Kg', airv: 'Job', valveRep: 'Job', djoint: 'No', msplate: 'Kg', isupp: 'Kg', pmLeak: 'Job', trash: 'Sqm', panelStr: 'LS' };
 
 /* ---------- model estimate lists (Civil / Mechanical / Electrical) ----------
    Each entry: g = group, code = SSR code (or function of c), q = quotation key, w = when (function), rows = measurements, n = note */
 const R5 = (d, n, l, b, dp) => [d, n, l, b, dp];
-const isRep = k => k === 'vac' || k === 'phb' ? true : S.eq[k].cond === 'repair';
-const isNew = k => k === 'vac' || k === 'phb' ? false : S.eq[k].cond === 'new';
+/* v11: SSR item for a complete new vacuum pump / vacuum pump motor, if the SSR has one of that size; else null (quotation) */
+function ssrNewCode(kind, hp) {
+  const re = kind === 'vac' ? /vacuum\s+pump/i : /induction\s+motor/i;
+  const x = (IDX || []).find(y => y.part === 'III' && /^ELEC/.test(y.c) && /supply/i.test(y.d) && re.test(y.d) && !/submersible|mono\s*block|fire pump|fan|rewind|repair/i.test(y.d) && (kind === 'vac' || !hp || Math.abs((+((y.d.match(/(\d+(?:\.\d+)?)\s*HP/i) || [])[1]) || 0) - hp) < 0.01));
+  return x ? x.c : null;
+}
+const isRep = k => k === 'phb' ? true : S.eq[k].cond === 'repair';
+const isNew = k => k === 'phb' ? false : S.eq[k].cond === 'new';
 const MODEL = {
   tf: [
     // ---- Civil (yard works, earthing and structures, as divided by the user)
@@ -1333,7 +1342,7 @@ const MODEL = {
     { g: 'M', q: 'pumpNew', w: () => isNew('pump'), rows: c => [R5('New pumps', c.pn)] },
     { g: 'M', q: 'pumpRep', w: () => isRep('pump'), rows: c => [R5('Overhauling of pumps', c.pn)] },
     { g: 'M', q: 'coupler', w: () => isRep('pump') || isRep('motor'), rows: c => [R5('Coupling sets', c.pn || c.mn)] },
-    { g: 'M', q: 'vacNew', w: () => isNew('vac'), rows: c => [R5('New vacuum pump', c.vn)] },
+    { g: 'M', code: c => ssrNewCode('vac', c.vhp), q: 'vacNew', w: () => isNew('vac'), rows: c => [R5('New vacuum pump', c.vn)], n: 'SSR 2026-27 item when the SSR has a vacuum pump; it has none now, so it is a quotation item (lowest quote, no profit). The description is filled from the vacuum pump name plate.' },
     { g: 'M', q: 'vacRep', w: () => isRep('vac'), rows: c => [R5('Overhauling of vacuum pump', c.vn)] },
     { g: 'M', q: 'rope', w: () => isRep('pump'), rows: () => [R5('Gland packing rope', 1, 10)] },
     { g: 'M', q: 'grease', rows: () => [R5('Bearing grease', 1, 10)] },
@@ -1341,7 +1350,8 @@ const MODEL = {
     // ---- Electrical
     { g: 'E', q: 'motorNew', w: () => isNew('motor'), rows: c => [R5('New motors ' + c.hp + ' HP', c.mn)] },
     { g: 'E', code: c => c.hp <= 15 ? 'ELEC-5.14.7(' + rewTier(c.hp) + ')' : null, q: 'motorRew', w: () => isRep('motor'), rows: c => [R5('Rewinding of ' + c.hp + ' HP motors', c.mn)], n: 'SSR has motor rewinding only up to 15 HP (ELEC-5.14.7). Above that it is a quotation item.' },
-    { g: 'E', code: c => 'ELEC-5.14.7(' + (rewTier(c.vhp) || 'g') + ')', w: () => isRep('vac'), rows: c => [R5('Rewinding of ' + c.vhp + ' HP vacuum pump motor', c.vn)] },
+    { g: 'E', code: c => 'ELEC-5.14.7(' + (rewTier(c.vhp) || 'g') + ')', w: () => isRep('vacm'), rows: c => [R5('Rewinding of ' + c.vhp + ' HP vacuum pump motor', c.vmn)] },
+  { g: 'E', code: c => ssrNewCode('vacm', c.vhp), q: 'vacmNew', w: () => isNew('vacm'), rows: c => [R5('New vacuum pump motor ' + c.vhp + ' HP', c.vmn)], n: 'SSR 2026-27 item when the SSR has a motor of this HP; it has only submersible / monoblock pump sets now, so it is a quotation item (lowest quote, no profit). The description is filled from the vacuum pump motor name plate.' },
     { g: 'E', q: 'contactor', w: () => !isNew('motor'), rows: c => [R5('Main, star and delta contactors', c.mn ? '3x' + c.mn : 3)] },
     { g: 'E', q: 'timer', w: () => !isNew('motor'), rows: c => [R5('Star-delta timers', c.mn || 1)] },
     { g: 'E', code: 'ELEC-8.18.2', rows: () => [R5('Servicing of LT cubicle panel board', 1)] },
@@ -1442,15 +1452,15 @@ function condHTML(k, opts) {
 }
 function eqHTML() {
   const e = S.eq;
-  let h = `<p class="lede">Everything on this page is optional and only for reference. If you upload the name plates and fill in the details, the SSR items and quotation descriptions come out better. The only choice here is new, repair or no work for the transformer, motors and pumps. It decides which items the Prefill lists show.</p>`;
+  let h = `<p class="lede">Everything on this page is optional and only for reference. If you upload the name plates and fill in the details, the SSR items and quotation descriptions come out better. The only choice here is new, repair or no work for the transformer, motors, pumps, vacuum pump and vacuum pump motor. It decides which items the Prefill lists show.</p>`;
   h += `<fieldset class="eqc"><legend>Transformer</legend>${filesHTML('tf')}<div class="npgrid">${NP.map(([k, l, u]) => `<label class="fld"><span class="lb">${esc(l)}${u ? ` <i>${esc(u)}</i>` : ''}</span><input type="text" id="np_${k}" data-np="${k}" value="${esc(S.np[k])}"></label>`).join('')}<label class="fld"><span class="lb">Winding</span><select data-eqf="tf.wind" id="eq_tf_wind"><option${e.tf.wind !== 'Aluminium' ? ' selected' : ''}>Copper</option><option${e.tf.wind === 'Aluminium' ? ' selected' : ''}>Aluminium</option></select></label></div>
   ${condHTML('tf')}
 </fieldset>`;
   h += `<div class="grid"><label class="fld"><span class="lb">Number of main pump sets in the scheme</span><input type="number" min="1" id="eq_sets" data-eqn="sets" value="${esc(e.sets)}"></label></div>`;
-  ['motor', 'pump', 'vac'].forEach(k => {
-    h += `<fieldset class="eqc"><legend>${esc(EQ[k].t)}${k === 'vac' ? ' <small class="muted">(details only)</small>' : ''}</legend>${filesHTML(k)}<div class="npgrid">${EQ[k].np.map(([f, l, u]) => `<label class="fld"><span class="lb">${esc(l)}${u ? ` <i>${esc(u)}</i>` : ''}</span><input type="text" id="eq_${k}_${f}" data-eqp="${k}.${f}" value="${esc(e[k].np[f])}"></label>`).join('')}</div>${k === 'vac' ? '' : condHTML(k)}${k !== 'vac' && e[k].cond !== 'none' ? `<div class="grid"><label class="fld"><span class="lb">How many need this work?</span><input type="number" min="0" id="eq_${k}_nos" data-eqn="${k}.nos" value="${esc(e[k].nos)}"></label></div>` : ''}</fieldset>`;
+  ['motor', 'pump', 'vac', 'vacm'].forEach(k => {
+    h += `<fieldset class="eqc"><legend>${esc(EQ[k].t)}</legend>${filesHTML(k)}<div class="npgrid">${EQ[k].np.map(([f, l, u]) => `<label class="fld"><span class="lb">${esc(l)}${u ? ` <i>${esc(u)}</i>` : ''}</span><input type="text" id="eq_${k}_${f}" data-eqp="${k}.${f}" value="${esc(e[k].np[f])}"></label>`).join('')}</div>${condHTML(k)}${e[k].cond !== 'none' ? `<div class="grid"><label class="fld"><span class="lb">How many need this work?</span><input type="number" min="0" id="eq_${k}_nos" data-eqn="${k}.nos" value="${esc(e[k].nos)}"></label></div>` : ''}</fieldset>`;
   });
-  h += `<p class="msg">SSR 2026-27 check: motor rewinding is in the SSR only up to 15 HP (ELEC-5.14.7) and star-delta starters only up to 35 HP (ELEC-5.5.2). There is no SSR item for supply of large motors, pumps or vacuum pumps, so those are quotation items. The vacuum pump motor (usually 5 HP) can be rewound at the SSR rate. New transformers from 100 to 2000 kVA are in the SSR (ELEC-8.19.1 and 8.19.2).</p>`;
+  h += `<p class="msg">SSR 2026-27 check: motor rewinding is in the SSR only up to 15 HP (ELEC-5.14.7) and star-delta starters only up to 35 HP (ELEC-5.5.2). There is no SSR item for supply of large motors, pumps, vacuum pumps or vacuum pump motors, so a complete new one is a quotation item. The vacuum pump motor (usually 5 HP) can be rewound at the SSR rate. New transformers from 100 to 2000 kVA are in the SSR (ELEC-8.19.1 and 8.19.2).</p>`;
   return h;
 }
 async function addNpFiles(k, files) {
@@ -1485,7 +1495,7 @@ function parseNp(k, t) {
 function eqSummary(sid) {
   const e = S.eq, c = ctxEq(), cl = { repair: 'repair', new: 'new', none: 'no work' };
   const t = sid === 'tf' ? `Transformer: ${S.np.kva ? esc(S.np.kva) + ' kVA' : 'kVA not entered (315 kVA assumed)'} · ${cl[e.tf.cond]}`
-    : `Motors ${c.hp} HP: ${cl[e.motor.cond]} (${c.mn}) · Pumps: ${cl[e.pump.cond]} (${c.pn})`;
+    : `Motors ${c.hp} HP: ${cl[e.motor.cond]} (${c.mn}) · Pumps: ${cl[e.pump.cond]} (${c.pn}) · Vacuum pump: ${cl[e.vac.cond]} (${c.vn}) · Vacuum pump motor ${c.vhp} HP: ${cl[e.vacm.cond]} (${c.vmn})`;
   return `<p class="msg eqsum">${t}. <button type="button" class="sm" data-gostep="np">Change name plates / new or repair</button></p>`;
 }
 function modeChoiceHTML(s) {
@@ -1540,8 +1550,8 @@ function tPlates() {
   const cl = { repair: 'Repair', new: 'Complete new', none: 'No work' };
   let h = hdr('NAME PLATE DETAILS');
   h += `<h4 class="subh">Transformer · ${cl[S.eq.tf.cond]}</h4>` + tb(NP.map(([k, l, u]) => [l, S.np[k] ? S.np[k] + (u ? ' ' + u : '') : '']).concat([['Winding', S.eq.tf.wind]]));
-  ['motor', 'pump', 'vac'].forEach(k => { h += `<h4 class="subh">${esc(EQ[k].t)} · ${cl[S.eq[k].cond]}${S.eq[k].cond !== 'none' ? ' · ' + S.eq[k].nos + ' No.' : ''}</h4>` + tb(EQ[k].np.map(([f, l, u]) => [l, S.eq[k].np[f] ? S.eq[k].np[f] + (u ? ' ' + u : '') : ''])); });
-  const imgs = []; ['tf', 'motor', 'pump', 'vac'].forEach(k => (S.eq.files[k] || []).forEach(f => { if (f.d) imgs.push([k, f]); }));
+  ['motor', 'pump', 'vac', 'vacm'].forEach(k => { h += `<h4 class="subh">${esc(EQ[k].t)} · ${cl[S.eq[k].cond]}${S.eq[k].cond !== 'none' ? ' · ' + S.eq[k].nos + ' No.' : ''}</h4>` + tb(EQ[k].np.map(([f, l, u]) => [l, S.eq[k].np[f] ? S.eq[k].np[f] + (u ? ' ' + u : '') : ''])); });
+  const imgs = []; ['tf', 'motor', 'pump', 'vac', 'vacm'].forEach(k => (S.eq.files[k] || []).forEach(f => { if (f.d) imgs.push([k, f]); }));
   if (imgs.length) h += `<h4 class="subh">Name plate photos</h4><div class="thumbs big">${imgs.map(([k, f]) => `<figure><img src="${f.d}" alt="${esc(EQ[k].t)} name plate"><figcaption>${esc(EQ[k].t)} · ${esc(f.n)}</figcaption></figure>`).join('')}</div>`;
   return h;
 }
@@ -1694,7 +1704,7 @@ function eqObs() {
   if (S.sec.ph.inc) {
     o.push(`Motors (${e.motor.nos || c.mn} No. of ${c.hp} HP): ${e.motor.cond === 'repair' ? 'need rewinding / repairs' : e.motor.cond === 'new' ? 'are beyond economical repair and need replacement' : 'are in working condition'}.`);
     o.push(`Pumps (${e.pump.nos || c.pn} No.): ${e.pump.cond === 'repair' ? 'need repairs to impellers, bearings, glands and shafts' : e.pump.cond === 'new' ? 'are beyond economical repair and need replacement' : 'are in working condition'}.`);
-    o.push(`Vacuum pump: ${CONDT[e.vac.cond]}.`); o.push(`Pump house building: ${e.phb.cond === 'repair' ? 'needs repairs to plastering, painting, flooring, doors, windows and shutter' : e.phb.cond === 'new' ? 'is not available / not usable; a new pump house is needed' : 'is in good condition'}.`);
+    o.push(`Vacuum pump: ${CONDT[e.vac.cond]}.`); o.push(`Vacuum pump motor (${c.vhp} HP): ${e.vacm.cond === 'repair' ? 'needs rewinding / repairs' : CONDT[e.vacm.cond]}.`); o.push(`Pump house building: ${e.phb.cond === 'repair' ? 'needs repairs to plastering, painting, flooring, doors, windows and shutter' : e.phb.cond === 'new' ? 'is not available / not usable; a new pump house is needed' : 'is in good condition'}.`);
   }
   return o;
 }
@@ -1947,7 +1957,7 @@ MODEL.ph = [
   { g: 'M', q: 'cplBolts', opt: 1, w: () => isRep('pump') || isRep('motor'), rows: () => [R5('Coupler bolts with bushes', 30)] },
   { g: 'M', q: 'impRing', opt: 1, w: () => isRep('pump'), rows: c => [R5('Impeller ring sets', c.pn || 1)] },
   { g: 'M', cd: CDX.vacOH, w: () => isRep('vac'), rows: c => [R5('Overhauling of vacuum pump', c.vn)] },
-  { g: 'M', q: 'vacNew', w: () => isNew('vac'), rows: c => [R5('New vacuum pump', c.vn)] },
+  { g: 'M', code: c => ssrNewCode('vac', c.vhp), q: 'vacNew', w: () => isNew('vac'), rows: c => [R5('New vacuum pump', c.vn)], n: 'SSR 2026-27 item when the SSR has a vacuum pump; it has none now, so it is a quotation item (lowest quote, no profit). The description is filled from the vacuum pump name plate.' },
   { g: 'M', q: 'vacPulley', opt: 1, rows: c => [R5('Vacuum pump coupler / pulley', c.vn || 1)] },
   { g: 'M', q: 'rope', w: () => isRep('pump'), rows: () => [R5('Gland packing rope', 1, 10)] },
   { g: 'M', q: 'studs', opt: 1, w: () => isRep('pump'), rows: () => [R5('Packing studs', 12)] },
@@ -1987,8 +1997,9 @@ MODEL.ph = [
   { g: 'E', code: 'ELEC-3.5.1(f)', rows: () => [R5('90 W LED light inside the pump house / yard', 2)] },
   { g: 'E', cd: CDX.wiring, opt: 1, rows: () => [R5('Internal wiring of the pump house', 1)] },
   { g: 'E', code: 'ELEC-5.1.3', opt: 1, rows: () => [R5('Ceiling fan', 1)] },
-  { g: 'E', code: c => 'ELEC-5.14.7(' + (rewTier(c.vhp) || 'g') + ')', w: () => isRep('vac'), rows: c => [R5('Rewinding of ' + c.vhp + ' HP vacuum pump motor', c.vn)] },
-  { g: 'E', code: 'ELEC-5.11.1', w: () => isNew('vac'), rows: () => [R5('Outdoor control panel with DOL starter for the vacuum pump motor', 1)] },
+  { g: 'E', code: c => 'ELEC-5.14.7(' + (rewTier(c.vhp) || 'g') + ')', w: () => isRep('vacm'), rows: c => [R5('Rewinding of ' + c.vhp + ' HP vacuum pump motor', c.vmn)] },
+  { g: 'E', code: c => ssrNewCode('vacm', c.vhp), q: 'vacmNew', w: () => isNew('vacm'), rows: c => [R5('New vacuum pump motor ' + c.vhp + ' HP', c.vmn)], n: 'SSR 2026-27 item when the SSR has a motor of this HP; it has only submersible / monoblock pump sets now, so it is a quotation item (lowest quote, no profit). The description is filled from the vacuum pump motor name plate.' },
+  { g: 'E', code: 'ELEC-5.11.1', w: () => isNew('vacm'), rows: () => [R5('Outdoor control panel with DOL starter for the vacuum pump motor', 1)] },
   { g: 'E', code: 'ELEC-5.5.1(b)', opt: 1, rows: () => [R5('Single phase DOL starter', 1)] },
   { g: 'E', code: 'ELEC-2.4.1(c)', opt: 1, rows: () => [R5('HRC fuse links', 6)] },
   { g: 'E', code: 'ELEC-10.1.32', rows: () => [R5('First aid box', 1)] },
