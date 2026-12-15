@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>LIS Estimate Generator</title>
+<meta name="claude:search" content="A step-by-step estimate generator for lift irrigation scheme repair works, with SSR item picker, measurements, data rates, lead chart and abstracts that download to Excel. It reads equipment name plates, cement and steel rate letters, and finds material quarries with a route map PDF.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -154,6 +155,8 @@ footer.site{border-top:1px solid var(--line);font-size:12px;color:var(--muted)}f
 @media (max-width:760px){.ws>*{min-width:0}.plate td,.plate th{padding-inline:8px}.hero .wrap,.basis .wrap{grid-template-columns:1fr}.how .wrap{grid-template-columns:1fr 1fr}.ws{grid-template-columns:1fr}#steps{position:static;flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:6px}#steps li{flex:0 0 auto}.stepbtn small{display:none}.stepbtn.on{box-shadow:inset 0 -3px 0 var(--canal)}#form{padding:16px}.fld.chk{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 @media print{.mast,.codes,.hero,.how,#work,.basis,footer.site,#tabs,.outhead .ctl{display:none!important}#out{border:0;padding:0}body{background:#fff;color:#000}}
+.csr td.small,.qyt td.small{font-size:12.5px;line-height:1.35;max-width:420px}.csr .seg.cat{margin:6px 0 0}.csr .seg.cat label.segopt{flex:1 1 180px;padding:6px 8px}
+.qyt input{min-width:120px}.qy{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}.seg.npmode{margin:4px 0 8px}
 </style>
 <style>
 /* Item-wise entry: cards, cascading SSR picker, measurement rows */
@@ -543,7 +546,7 @@ function kwSearch(part, q, filt) {
 
 /* ---------- cement / steel / lead / seigniorage (v4) ---------- */
 // SoR 2026-27 Zone-III, COM-LDLFT-2: lead by trucks and tippers per km, without loading, unloading and idle hire charges (incl. CP & OH)
-const LEADT = { sd: [48.2, 67.5, 90.0, 109.3, 128.6, 19.3, 16.1], ca: [46.5, 65.1, 90.0, 109.3, 128.6, 19.3, 16.1], cs: [29.0, 40.7, 56.2, 68.3, 80.3, 12.1, 10.0], br: [77.4, 108.4, 144.6, 175.5, 206.5, 31.0, 25.8] };
+let LEADT = { sd: [48.2, 67.5, 90.0, 109.3, 128.6, 19.3, 16.1], ca: [46.5, 65.1, 90.0, 109.3, 128.6, 19.3, 16.1], cs: [29.0, 40.7, 56.2, 68.3, 80.3, 12.1, 10.0], br: [77.4, 108.4, 144.6, 175.5, 206.5, 31.0, 25.8] };
 const LCOL = { sd: 'Earth / sand / gravel / murrum, per cum', ca: 'Rubble / stones / coarse aggregate, per cum', cs: 'Cement / steel, per tonne', br: 'Bricks, per 1000 Nos' };
 const LM = [['ca80', 'Coarse aggregate 80-40 mm', 'ca', 'cum'], ['ca40', 'Coarse aggregate 40-20 mm', 'ca', 'cum'], ['ca20', 'Coarse aggregate 20-10 mm', 'ca', 'cum'], ['ca10', 'Coarse aggregate 10-4.75 mm / 10 mm down', 'ca', 'cum'], ['chips', 'Stone chips', 'ca', 'cum'], ['rubble', 'Rubble / rough stones', 'ca', 'cum'],
   ['sand', 'Sand (un-screened) / fine aggregate', 'sd', 'cum'], ['sands', 'Sand (screened)', 'sd', 'cum'], ['msand', 'Manufactured sand (same rate as coarse aggregate)', 'ca', 'cum'], ['gravel', 'Gravel / murrum', 'sd', 'cum'], ['brick', 'Bricks', 'br', '1000 Nos']];
@@ -586,7 +589,7 @@ function dataCalc(code) {
   const addL = (k, q) => { (lead[k] = lead[k] || { q: 0 }).q += q; const g = SG[k]; if (g) seig[g] = (seig[g] || 0) + q / out; };
   a.ln.forEach((l, i) => {
     const c = a.c[i], q = +l[2] || 0, r = +l[3] || 0; if (!q || !c) return;
-    if (c.cs) { const def = CSK.find(k => k[0] === c.cs), tt = isT(l[1]), sorR = tt ? def[2] : def[3]; if (Math.abs(r - sorR) <= 0.02 * sorR) { const nr = tt ? +S.mat[c.cs] : +S.mat[c.cs] / 1000; if (nr > 0 && Math.abs(nr - r) > 1e-9) cs.push({ n: l[0], u: l[1], q, r, nr, d: q * (nr - r) }); } return; }
+    if (c.cs) { const def = CSK.find(k => k[0] === c.cs), tt = isT(l[1]), sorR = tt ? def[2] : def[3]; if (Math.abs(r - sorR) <= 0.02 * sorR) { const nr = tt ? +S.mat[c.cs] : +S.mat[c.cs] / 1000; if (nr > 0 && Math.abs(nr - r) > 1e-9) cs.push({ k: c.cs, n: l[0], u: l[1], q, r, nr, d: q * (nr - r) }); } return; }
     if (!c.lm || c.lm === 'cement' || c.lm === 'steel') return;
     if ((c.lm === 'sand' || c.lm === 'sands') && sh > 0) {
       const qm = q * sh; ms.push({ n: l[0], u: l[1], q, qm, r, nr: msR, d: qm * (msR - r) });
@@ -644,7 +647,7 @@ function anaRows(it) {
   L('Rate per ' + (a.u || it.unit || 'unit') + ' as per data' + (out !== 1 ? ' (÷ ' + out + ')' : ''), '', '', '', c.base, { tot: 1 });
   if (c.cs.length) {
     R.push({ h: 'Cement and steel at the latest rates' + (S.mat.memo ? ' (' + S.mat.memo + ')' : '') });
-    c.cs.forEach(x => L(x.n + ': difference in rate', x.u, x.q, x.nr - x.r, x.d));
+    c.cs.forEach(x => L(x.n + (x.k === 'hysd' ? ' (Category-' + hcat() + ' steel)' : '') + ': difference in rate', x.u, x.q, x.nr - x.r, x.d));
     L("Add contractor's profit and overheads @ 13.615%, then ÷ " + out, '', '', '', c.csAdj, { tot: 1 });
   }
   if (c.ms.length) {
@@ -653,7 +656,7 @@ function anaRows(it) {
     L("Add contractor's profit and overheads @ 13.615%, then ÷ " + out, '', '', '', c.msAdj, { tot: 1 });
   }
   if (c.lr.length) {
-    R.push({ h: 'Lead charges (SoR 2026-27 Zone-III, conveyance by trucks / tippers, without loading, unloading and idle hire)' + (a.il1 ? ' · the item includes initial lead up to 1 km, so the 1 km lead rate is deducted' : ' · no initial lead in the item, so the full lead rate is added') });
+    R.push({ h: 'Lead charges (SoR 2026-27 ' + zTxt() + ', conveyance by trucks / tippers, without loading, unloading and idle hire)' + (a.il1 ? ' · the item includes initial lead up to 1 km, so the 1 km lead rate is deducted' : ' · no initial lead in the item, so the full lead rate is added') });
     c.lr.forEach(x => L(x.t + (x.L ? ' · lead ' + x.L + ' km: Rs ' + f1(x.ch) + (a.il1 ? ' − initial 1 km Rs ' + f1(x.ch1) + ' = net Rs ' + f1(x.net) : '') : ' · lead not entered'), x.u, x.qpu, x.net, x.amt));
     L('Total lead charges per ' + (a.u || it.unit || 'unit'), '', '', '', c.leadAmt, { tot: 1 });
   }
@@ -671,7 +674,8 @@ function baseState() {
   const sec = {}; SECS.forEach(s => sec[s.id] = { inc: true, mode: '', items: [] });
   return {
     v: 3,
-    mat: { cem: 5400, hysd: 59000, str: 58000, plate: 63000, flat: 59000, msGo: 'go', msPct: 50, msand: 727, memo: 'C.Memo No.146/Cement & Steel/T3/August/2026-27, dated 27-10-2026 of the Engineer-in-Chief (PH)' },
+    mat: { cem: CS_SEPT.cem, hysd: CS_SEPT.hysdA, hysdA: CS_SEPT.hysdA, hysdB: CS_SEPT.hysdB, hcat: 'A', str: CS_SEPT.str, plate: CS_SEPT.plate, flat: CS_SEPT.flat, msGo: 'go', msPct: 50, msand: 727, memo: MEMO_SEPT },
+    zone: 'III', site: { ll: '' }, qy: {},
     lead: Object.fromEntries(LM.map(m => [m[0], { src: '', mr: '', ct: '' }])),
     seigr: Object.fromEntries(SEIG.map(g => [g[0], g[2]])), seigU: 'MT', seigf: Object.fromEntries(SEIG.map(g => [g[0], Math.round(g[4] / g[5] * 10000) / 10000])),
     proj: { work: 'Repairs to Lift Irrigation Scheme', scheme: 'LI Scheme', source: '', village: '', mandal: '', district: '', division: '', subdiv: '', section: '', ayacut: 0, pumps: '' },
@@ -731,6 +735,7 @@ function itemRate(it) {
   return r1(it.rate);
 }
 function compute() {
+  setZoneTable();
   DC = {};
   const secs = SECS.map(s => {
     const st = S.sec[s.id]; const items = st.inc ? st.items.filter(i => i.stage === 'done') : [];
@@ -780,7 +785,7 @@ function migrate(o) {
     x.tax.cpohQ = false; x.v = 3;
     SECS.forEach(s => (x.sec[s.id].items || []).forEach(it => { if (it.part === 'Q') return; const ix = IDX.find(y => y.c === it.code); if (DA[it.code]) it.ovr = !!(it.rate && ix && ix.r && r1(ix.r) !== r1(it.rate)); else { it.ovr = it.k === 'data'; it.cp = true; } }));
   }
-  return x;
+  return migrateV16(x, o);
 }
 function load() { try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.S && (j.S.v === 2 || j.S.v === 3)) { S = migrate(j.S); step = Math.min(j.step || 0, STEPS.length - 1); tab = j.tab || 'abstract'; return true; } } catch (e) { } return false; }
 function deepMerge(a, b) { if (Array.isArray(b)) return b; if (b && typeof b === 'object') { Object.keys(b).forEach(k => { a[k] = (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) ? deepMerge(a[k], b[k]) : b[k]; }); } return a; }
@@ -816,22 +821,6 @@ function renderStep() {
 }
 function usedLead() { const u = {}; E.pa.forEach(g => { if (g.it.part !== 'Q' && DA[g.it.code]) dataCalc(g.it.code).lr.forEach(x => u[x.k] = 1); }); return u; }
 function leadRow(k) { const m = LM.find(x => x[0] === k), L = leadKm(k), ch = leadCharge(m[2], L), ch1 = L > 0 ? leadCharge(m[2], 1) : 0; return { m, L, ch, ch1, net: Math.max(0, r1(ch - ch1)) }; }
-function matsHTML() {
-  const used = usedLead(), pm = S.mat.pdfMsg || '';
-  return `<p class="lede">1. Upload the latest cement and steel rate letter (PDF) from the Public Health website (Downloads, Cement Steel Rates). The rates are read from it and filled in below. Check them against the letter; you can also type them.</p>
-  <div class="addrow"><label class="primary filebtn">Upload cement &amp; steel rate PDF<input type="file" id="csPdf" accept="application/pdf,.pdf" hidden></label><span class="muted" id="csPdfMsg">${esc(pm || (S.mat.pdfName ? 'Rates from ' + S.mat.pdfName : 'Now filled from C.Memo No.146 dated 27-10-2026 (August 2026).'))}</span></div>
-  <div class="grid">${CSK.map(([k, l, d]) => fld('mat.' + k, l, 'n', { u: 'Rs / tonne', h: 'SoR 2026-27: Rs ' + f0(d) })).join('')}${fld('mat.memo', 'Letter / memo number and date', 't', { wide: 1, h: 'Printed in the data and the lead statement certificate' })}</div>
-  <p class="muted">Cement and steel have no lead: the rates in the letter are delivered at site. They are used only for the rate difference over the SoR rate in each data item. For Category-B reinforcement steel, type the Category-B rate.</p>
-  <p class="lede" style="margin-top:18px">2. Manufactured sand. Wherever sand is in the data of an item, part of it is taken as manufactured sand, as directed in G.O.Ms.No.37, Industries &amp; Commerce (Mines-I), dated 29.05.2018 (natural sand and M-sand 50 : 50), and SoR 2026-27 guideline 3.</p>
-  <div class="msq"><p class="msqh">Wherever sand is in the data, which sand should be used?</p>
-  <label class="msopt"><input type="radio" name="msGo" data-msgo="go" ${S.mat.msGo !== 'nat' ? 'checked' : ''}><span><b>Follow the G.O.: 50% natural sand + 50% manufactured sand</b><small>Half the sand in each data item is taken as M-sand at the M-sand rate below.</small></span></label>
-  <label class="msopt"><input type="radio" name="msGo" data-msgo="nat" ${S.mat.msGo === 'nat' ? 'checked' : ''}><span><b>Full natural sand</b><small>All the sand stays natural sand at the data rate. No M-sand is used.</small></span></label></div>
-  ${S.mat.msGo === 'nat' ? '' : `<div class="grid">${fld('mat.msPct', 'Share of sand taken as M-sand', 'n', { u: '%', h: '50 as per G.O.Ms.No.37' })}${fld('mat.msand', 'M-sand rate (SoR 2026-27 Part-I item 94, crushed stone sand)', 'n', { u: 'Rs / cum' })}</div>`}
-  <p class="lede" style="margin-top:18px">3. Lead chart. For each material, enter the source (quarry) and the lead in km. MR = metalled road, CT = cart track (CT is taken × 1.1, as in the model lead statement). Lead rates are from SoR 2026-27 Zone-III, COM-LDLFT-2 (trucks and tippers, without loading, unloading and idle hire charges); for a lead of 5 km or less the rate for that km is taken from the table. M-sand takes the coarse aggregate rate. Where the item description includes initial lead up to 1 km, the net lead rate (lead rate less the 1 km rate) is added; otherwise the full lead rate is added.</p>
-  <div class="tblwrap"><table class="meas lead"><thead><tr><th>Material</th><th>Source of supply</th><th>MR, km</th><th>CT, km</th><th>Total lead</th><th>Lead rate, Rs</th><th>Initial lead 1 km, Rs</th><th>Net lead rate, Rs</th><th>Unit</th></tr></thead><tbody>${LM.map(([k, t, col, u]) => { const r = S.lead[k] || {}, x = leadRow(k); return `<tr class="${used[k] ? 'used' : ''}"><td class="t">${esc(t)}${used[k] ? ' <span class="chip d">used</span>' : ''}</td><td class="t"><input type="text" data-lead="${k}" data-c="src" id="ls_${k}" value="${esc(r.src || '')}" placeholder="quarry / place"></td><td class="n"><input type="number" inputmode="decimal" data-lead="${k}" data-c="mr" id="lm_${k}" value="${esc(r.mr || '')}"></td><td class="n"><input type="number" inputmode="decimal" data-lead="${k}" data-c="ct" id="lt_${k}" value="${esc(r.ct || '')}"></td><td class="q" id="lk_${k}">${x.L ? x.L + ' km' : '—'}</td><td class="q" id="lc_${k}">${x.L ? f1(x.ch) : '—'}</td><td class="q" id="li_${k}">${x.L ? f1(x.ch1) : '—'}</td><td class="q" id="ln_${k}">${x.L ? f1(x.net) : '—'}</td><td>${esc(u)}</td></tr>`; }).join('')}</tbody></table></div>
-  <p class="muted">Materials marked "used" appear in the data of the items you have added. Leave a lead blank to add no lead for that material.</p>
-  <details class="ana"><summary>SoR 2026-27 Zone-III lead table used</summary><div class="tblwrap"><table class="meas"><thead><tr><th>Lead</th>${Object.keys(LEADT).map(c => `<th>${esc(LCOL[c])}</th>`).join('')}</tr></thead><tbody>${['Up to 1 km', 'Up to 2 km', 'Up to 3 km', 'Up to 4 km', 'Up to 5 km', 'Every km beyond 5 km up to 30 km', 'Every km beyond 30 km'].map((l, i) => `<tr><td class="t">${l}</td>${Object.keys(LEADT).map(c => `<td class="q">${f1(LEADT[c][i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
-}
 /* read the cement & steel rate letter (PDF with a text layer) */
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 async function loadPdfJs() {
@@ -847,32 +836,6 @@ async function pdfLines(buf) {
     rows.sort((a, b) => b.y - a.y).forEach(r => lines.push(r.its.sort((a, b) => a.x - b.x).map(i => i.s).join(' ').replace(/\s+/g, ' ').trim()));
   }
   return lines;
-}
-function parseRateLetter(lines) {
-  const rate = l => { const m = String(l).match(/(\d{1,3}(?:[.,]\d{3})+|\d{4,6})\s*(?:\/\s*-|\/|[1lI|]\s*-|-\s*\/)/) || String(l).match(/(\d{1,3}(?:,\d{3})+)/); if (!m) return null; const v = +m[1].replace(/[.,]/g, ''); return v >= 1000 && v <= 300000 ? v : null; };
-  const LBL = { cem: /ordinary\s*port\w*\s*cement|\bO\.?P\.?C\b/i, str: /angles|channels|structural/i, flat: /M\.?\s*S\.?\s*flats?/i, plate: /M\.?\s*S\.?\s*plates?/i, hysd: /category\s*-?\s*A\b/i }, OTH = /pozz|slag|category\s*-?\s*B|6\s*r?mm|rods?\b|sheet|wire|pig/i;
-  const find = k => { const re = LBL[k]; for (let i = 0; i < lines.length; i++) if (re.test(lines[i])) { for (const j of [i, i + 1, i - 1, i + 2]) { const l = lines[j]; if (l == null) continue; if (j !== i && (OTH.test(l) || Object.keys(LBL).some(o => o !== k && LBL[o].test(l)))) continue; const v = rate(l.replace(/IS\s*:?\s*2062|2062/gi, '')); if (v) return v; } } return null; };
-  const r = {}; Object.keys(LBL).forEach(k => r[k] = find(k));
-  const all = lines.join(' ');
-  const memo = (all.match(/(C\.?\s*Memo\.?\s*No\.?\s*[^\s].{0,70}?)\s+Dated\s*:?\s*([0-9][0-9.\-\/]{6,10})/i) || []);
-  const month = (all.match(/for\s+the\s+month\s+of\s+([A-Za-z]+\s*-?\s*\d{4})/i) || [])[1];
-  const mno = memo[1] && memo[1].match(/No\.?\s*(\d+\s*\/\s*Cement\s*&\s*Steel\s*\/[A-Za-z0-9]+\s*\/\s*[A-Za-z]+\s*\/\s*\d{4}\s*-\s*\d{2})/i);
-  const dt = memo[2] ? memo[2].replace(/[.\s]+$/, '') : '';
-  return { r, memo: mno ? 'C.Memo No.' + mno[1].replace(/\s+/g, '') + (dt ? ', dated ' + dt : '') : dt ? 'Cement & steel rate letter dated ' + dt + ' (type the C.Memo number)' : '', month };
-}
-async function readRatePdf(file) {
-  const msg = t => { S.mat.pdfMsg = t; const el = $('#csPdfMsg'); if (el) el.textContent = t; save(); };
-  msg('Reading ' + file.name + ' …');
-  let lines;
-  try { lines = await pdfLines(new Uint8Array(await file.arrayBuffer())); }
-  catch (e) { msg(e && e.message === 'load' ? 'The PDF reader could not load (no connection?). Type the rates from the letter.' : 'Could not read this PDF. Type the rates from the letter.'); return; }
-  if (!lines.join('').trim()) { msg(file.name + ' is a scanned image with no text in it, so the rates cannot be read. Type them from the letter.'); return; }
-  const p = parseRateLetter(lines), got = [], miss = [];
-  CSK.forEach(([k, l]) => { if (p.r[k]) { S.mat[k] = p.r[k]; got.push(l.split(/[,(:]/)[0].trim() + ' Rs ' + f0(p.r[k])); } else miss.push(l.split(/[,(:]/)[0].trim()); });
-  if (p.memo || p.month) S.mat.memo = (p.memo || 'Cement & steel rate letter') + (p.month ? ' (rates for ' + p.month.replace(/\s+/g, '') + ')' : '');
-  S.mat.pdfName = file.name;
-  recalc(true);
-  msg(got.length ? 'Read from ' + file.name + ': ' + got.join(', ') + '.' + (miss.length ? ' Not found, please type: ' + miss.join(', ') + '.' : '') + ' Check the figures and the memo number against the letter.' : 'No rates could be found in ' + file.name + '. Type them from the letter.');
 }
 function npHTML() {
   return `<fieldset class="np"><legend>Transformer name plate</legend>${NP.map(([k, l, u]) => `<label class="fld"><span class="lb">${esc(l)}${u ? ` <i>${esc(u)}</i>` : ''}</span><input type="text" id="np_${k}" data-np="${k}" value="${esc(S.np[k])}"></label>`).join('')}</fieldset>`;
@@ -999,7 +962,7 @@ function bindForm() {
   $$('[data-qadd]').forEach(b => b.onclick = () => { const { it } = itemAt(b.dataset.qadd); it.q.push({ ag: '', rate: 0 }); recalc(true); });
   $$('[data-qdel]').forEach(b => b.onclick = () => { const { it } = itemAt(b.dataset.qdel); it.q.splice(+b.dataset.j, 1); recalc(true); });
   const pv = $('#prev'); if (pv) pv.onclick = () => { if (step > 0) { step--; renderStep(); save(); } };
-  bindV5(); bindV6(); bindV7();
+  bindV5(); bindV6(); bindV7(); bindV16();
   const nx = $('#next'); if (nx) nx.onclick = () => { if (step < STEPS.length - 1) { step++; renderStep(); save(); $('#form').scrollIntoView({ block: 'nearest' }); } else $('#output').scrollIntoView({ behavior: 'smooth' }); };
 }
 function focusFirst(it) { const el = $(`#m_${it.id}_0_d`); if (el) { el.closest('.icard').scrollIntoView({ block: 'nearest' }); el.focus(); } }
@@ -1081,9 +1044,9 @@ function tData() {
 }
 function tLead() {
   const used = usedLead(), rows = LM.filter(m => used[m[0]] || leadKm(m[0])).map((m, i) => { const r = S.lead[m[0]] || {}, x = leadRow(m[0]), t = LEADT[m[2]]; return `<tr><td>${i + 1}</td><td class="t">${esc(m[1])}</td><td>${esc(r.src || '')}</td><td class="num">${r.mr || 0}</td><td class="num">${r.ct || 0}</td><td class="num">${x.L || '—'}</td><td class="num">${x.L ? f1(x.ch) : '—'}</td><td class="num">${x.L ? f1(x.ch1) : '—'}</td><td class="num">${x.L ? f1(x.net) : '—'}</td><td>${esc(m[3])}</td><td class="num">${x.L && x.L <= 5 ? f1(t[x.L - 1]) : f1(t[4])}</td><td class="num">${f1(t[5])}</td><td class="num">${f1(t[6])}</td></tr>`; }).join('');
-  const cs = CSK.map(([k, l, d], i) => `<tr><td>${i + 1}</td><td class="t">${esc(l)}</td><td class="num">${f0(d)}</td><td class="num">${f0(S.mat[k])}</td><td>tonne</td></tr>`).join('');
-  return hdr('LEAD STATEMENT (SoR 2026-27, ZONE-III)') + `<div class="tblwrap"><table class="doc"><thead><tr><th>S.No</th><th>Material</th><th>Source of supply</th><th>MR, km</th><th>CT, km</th><th>Total lead, km<small>MR + 1.1 × CT</small></th><th>Lead rate, Rs</th><th>Initial lead 1 km, Rs</th><th>Net lead rate, Rs<small>for items with 1 km initial lead</small></th><th>Unit</th><th>Up to 5 km</th><th>Every km 5 to 30 km</th><th>Every km beyond 30 km</th></tr></thead><tbody>${rows || '<tr><td colspan="13" class="muted">No materials with lead in this estimate yet.</td></tr>'}</tbody></table></div>
-  <h4 class="subh">Cement and steel rates adopted</h4><div class="tblwrap"><table class="doc"><thead><tr><th>S.No</th><th>Material</th><th>SoR 2026-27, Rs</th><th>Adopted, Rs</th><th>Per</th></tr></thead><tbody>${cs}</tbody></table></div>
+  const cs = CSK.map(([k, l, d], i) => `<tr><td>${i + 1}</td><td class="t">${esc(cskLbl(k, l))}</td><td class="num">${f0(d)}</td><td class="num">${f0(S.mat[k])}</td><td>tonne</td><td class="t">${esc(csRef(k))}</td></tr>`).join('') + `<tr><td></td><td class="t" colspan="5">Reference: ${esc(S.mat.memo || '')}</td></tr>`;
+  return hdr('LEAD STATEMENT (SoR 2026-27, ' + zTxt().toUpperCase() + ', ' + ZN[zKey()][1].toUpperCase() + ')') + `<div class="tblwrap"><table class="doc"><thead><tr><th>S.No</th><th>Material</th><th>Source of supply</th><th>MR, km</th><th>CT, km</th><th>Total lead, km<small>MR + 1.1 × CT</small></th><th>Lead rate, Rs</th><th>Initial lead 1 km, Rs</th><th>Net lead rate, Rs<small>for items with 1 km initial lead</small></th><th>Unit</th><th>Up to 5 km</th><th>Every km 5 to 30 km</th><th>Every km beyond 30 km</th></tr></thead><tbody>${rows || '<tr><td colspan="13" class="muted">No materials with lead in this estimate yet.</td></tr>'}</tbody></table></div>
+  <h4 class="subh">Cement and steel rates adopted</h4><div class="tblwrap"><table class="doc"><thead><tr><th>S.No</th><th>Material</th><th>SoR 2026-27, Rs</th><th>Adopted, Rs</th><th>Per</th><th>Item in the letter</th></tr></thead><tbody>${cs}</tbody></table></div>
   <p class="note">1) Certified that the leads provided in the estimate are correct to the best of my knowledge. 2) Certified that adequate materials are available in the quarry. 3) Certified that the rates of cement and steel are adopted as per ${S.mat.memo ? esc(S.mat.memo) : '……'}. 4) Certified that the rates are adopted as per SoR 2026-27.</p>`;
 }
 function tSeig() {
@@ -1132,9 +1095,9 @@ function buildWorkbook() {
   // data sheets
   if (E.pa.length) { const da = [[title], ['DATA (RATE ANALYSIS) · SoR 2026-27 Zone-III']]; E.pa.forEach((g, i) => { da.push([], ['Data ' + (i + 1) + ' · ' + g.code + ' · ' + dataTitle(g)], [g.desc], ['Particulars', 'Unit', 'Qty', 'Rate', 'Amount']); anaRows(g.it).forEach(x => da.push(x.h ? [x.h] : [x.n, x.u || '', x.q === '' || x.q == null ? '' : r3(+x.q), x.r === '' || x.r == null ? '' : Math.round(+x.r * 100) / 100, x.a === '' || x.a == null ? '' : Math.round(+x.a * 100) / 100])); }); add('Data', da, [70, 9, 12, 12, 14]); }
   // lead statement
-  const used = usedLead(), le = [[title], ['LEAD STATEMENT (SoR 2026-27, Zone-III, COM-LDLFT-2)'], ['S.No', 'Material', 'Source of supply', 'MR km', 'CT km', 'Total lead km', 'Lead rate Rs', 'Unit', 'Up to 5 km', 'Every km 5-30 km', 'Every km beyond 30 km', 'Initial lead 1 km Rs', 'Net lead rate Rs']], lf = [];
+  const used = usedLead(), le = [[title], ['LEAD STATEMENT (SoR 2026-27, ' + zTxt() + ' - ' + ZN[zKey()][1] + ', COM-LDLFT-2)'], ['S.No', 'Material', 'Source of supply', 'MR km', 'CT km', 'Total lead km', 'Lead rate Rs', 'Unit', 'Up to 5 km', 'Every km 5-30 km', 'Every km beyond 30 km', 'Initial lead 1 km Rs', 'Net lead rate Rs']], lf = [];
   LM.filter(m => used[m[0]] || leadKm(m[0])).forEach((m, i) => { const r = S.lead[m[0]] || {}, x = leadRow(m[0]), t = LEADT[m[2]]; le.push([i + 1, m[1], r.src || '', +r.mr || 0, +r.ct || 0, x.L, x.ch, m[3], x.L && x.L <= 5 ? t[x.L - 1] : t[4], t[5], t[6], x.ch1, x.net]); const R = le.length; lf.push(['F' + R, `CEILING(D${R}+E${R}*1.1,1)`, x.L], ['G' + R, `IF(F${R}=0,0,IF(F${R}<=5,I${R},IF(F${R}>30,I${R}+25*J${R}+(F${R}-30)*K${R},I${R}+(F${R}-5)*J${R})))`, x.ch], ['M' + R, `MAX(0,G${R}-L${R})`, x.net]); });
-  le.push([], ['Cement and steel rates adopted' + (S.mat.memo ? ': ' + S.mat.memo : '')]); CSK.forEach(([k, l, d]) => le.push(['', l, 'SoR 2026-27: ' + d, '', '', '', +S.mat[k], 'tonne']));
+  le.push([], ['Cement and steel rates adopted' + (S.mat.memo ? ': ' + S.mat.memo : '')]); CSK.forEach(([k, l, d]) => le.push(['', cskLbl(k, l), 'SoR 2026-27: ' + d, '', '', '', +S.mat[k], 'tonne', csRef(k)])); { const qy = S.qy || {}, st = parseLL((S.site || {}).ll); if (st) { le.push([], ['Site coordinates: ' + llTxt(st) + (qy._rh ? '; nearest metalled road (road head): ' + llTxt(qy._rh) + (qy._rh.name ? ', ' + qy._rh.name : '') : '')]); QG.forEach(g => { const r = qy[g.k]; if (r && r.name) le.push(['', g.s, r.name, r.mr, r.ct || 0, '', '', '', r.ll || '', r.how || '']); }); } }
   add('Lead', le, [6, 44, 20, 8, 8, 12, 14, 9, 12, 14, 16, 16, 14], lf);
   // seigniorage
   if (S.tax.seigAuto !== false) { const sgs = [[title], ['SEIGNIORAGE CHARGES STATEMENT'], ['S.No', 'Item code', 'Description', 'Item qty', 'Unit', 'Material', 'Coefficient', 'Material qty cum', 'MT per cum', 'Weight MT', 'Rate per MT', 'Amount']], sf = []; E.sg.forEach((x, i) => { sgs.push([i + 1, x.g.code, x.g.desc, x.g.qty, x.g.unit, SEIG.find(z => z[0] === x.k)[1], Math.round(x.coef * 10000) / 10000, x.q, seigF(x.k), x.mt, x.rt, x.amt]); const R = sgs.length; sf.push(['H' + R, `ROUND(D${R}*G${R},3)`, x.q], ['J' + R, `ROUND(H${R}*I${R},3)`, x.mt], ['L' + R, `ROUND(J${R}*K${R},1)`, x.amt]); }); sgs.push(['', '', 'Total', '', '', '', '', '', '', '', '', E.sgTot], ['', '', 'Or say seigniorage charges', '', '', '', '', '', '', '', '', E.seig], ['', '', 'Seigniorage for permit fee, except natural sand', '', '', '', '', '', '', '', '', E.permitBase], [], ['', '', 'Rates per MT as per ' + SEIG_GO + '. MT per cum from G.O.Ms.No.67 dt 26.09.2015 (rate per M3 / rate per MT).']); add('Seigniorage', sgs, [6, 18, 60, 12, 7, 26, 11, 12, 10, 11, 10, 12], sf); }
@@ -1198,7 +1161,7 @@ function eqBase() {
     vac: { cond: 'repair', rmode: 'prefill', nos: 1, np: Object.fromEntries(EQ.vac.np.map(f => [f[0], ''])) },
     vacm: { cond: 'repair', rmode: 'prefill', nos: 1, np: Object.fromEntries(EQ.vacm.np.map(f => [f[0], ''])) },
     phb: { cond: 'repair', rmode: 'prefill' },
-    files: { tf: [], motor: [], pump: [], vac: [], vacm: [] }, sets: 3, asked: false
+    files: { tf: [], motor: [], pump: [], vac: [], vacm: [] }, npm: { tf: 'auto', motor: 'auto', pump: 'auto', vac: 'auto', vacm: 'auto' }, sets: 3, asked: false
   };
 }
 const nnum = v => { const m = String(v == null ? '' : v).replace(/,/g, '').match(/\d+(\.\d+)?/); return m ? +m[0] : 0; };
@@ -1441,10 +1404,6 @@ function refreshAuto() {
 
 /* ---------- name plate step ---------- */
 function radio(name, val, opts, attr) { return `<div class="seg" role="radiogroup">${opts.map(([v, l, h]) => `<label class="segopt${val === v ? ' on' : ''}"><input type="radio" name="${name}" value="${v}" ${attr}="${name}" ${val === v ? 'checked' : ''}><span><b>${esc(l)}</b>${h ? `<small>${esc(h)}</small>` : ''}</span></label>`).join('')}</div>`; }
-function filesHTML(k) {
-  const fs = S.eq.files[k] || [];
-  return `<div class="npup"><label class="ghost file">Upload name plate photo / PDF<input type="file" accept="image/*,.pdf,application/pdf" multiple data-npfile="${k}"></label><span class="muted" id="npmsg_${k}">${esc(S.eq['msg_' + k] || (fs.length ? '' : 'Photos are kept with the estimate for reference. From a PDF with text, the details are read and filled in.'))}</span></div>${fs.length ? `<div class="thumbs">${fs.map((f, j) => `<figure>${f.d ? `<img src="${f.d}" alt="Name plate ${j + 1}">` : `<div class="pdfic">PDF</div>`}<figcaption>${esc(f.n)}</figcaption><button type="button" class="x" data-npdel="${k}" data-j="${j}" aria-label="Remove file">×</button></figure>`).join('')}</div>` : ''}`;
-}
 function condHTML(k, opts) {
   const e = S.eq[k];
   let h = `<p class="ask">What is needed for the ${esc(EQ[k].t.toLowerCase())}?</p>` + radio('cond_' + k, e.cond, opts || [['repair', 'Repair the existing one', ''], ['new', 'Provide a complete new one', 'One quotation item; the description is filled from the name plate'], ['none', 'No work', '']], 'data-cond');
@@ -1463,34 +1422,8 @@ function eqHTML() {
   h += `<p class="msg">SSR 2026-27 check: motor rewinding is in the SSR only up to 15 HP (ELEC-5.14.7) and star-delta starters only up to 35 HP (ELEC-5.5.2). There is no SSR item for supply of large motors, pumps, vacuum pumps or vacuum pump motors, so a complete new one is a quotation item. The vacuum pump motor (usually 5 HP) can be rewound at the SSR rate. New transformers from 100 to 2000 kVA are in the SSR (ELEC-8.19.1 and 8.19.2).</p>`;
   return h;
 }
-async function addNpFiles(k, files) {
-  const msg = t => { S.eq['msg_' + k] = t; const el = $('#npmsg_' + k); if (el) el.textContent = t; };
-  const got = [];
-  for (const f of files) {
-    if ((S.eq.files[k] || []).length >= 6) { msg('Up to 6 files per name plate.'); break; }
-    if (/pdf/i.test(f.type) || /\.pdf$/i.test(f.name)) {
-      let txt = '';
-      try { txt = (await pdfLines(new Uint8Array(await f.arrayBuffer()))).join('\n'); } catch (e) { }
-      S.eq.files[k].push({ n: f.name, t: 'pdf', x: txt.slice(0, 4000) });
-      if (txt.trim()) got.push(...parseNp(k, txt)); else msg(f.name + ' has no text (scanned), so please type the details.');
-    } else {
-      const d = await shrinkImg(f).catch(() => null);
-      S.eq.files[k].push({ n: f.name, t: 'img', d });
-    }
-  }
-  if (got.length) msg('Filled from the PDF: ' + got.join(', ') + '. Check them.');
-  else if (!S.eq['msg_' + k] || /Photos are kept/.test(S.eq['msg_' + k])) msg('Saved. Type the details from the name plate in the boxes below.');
-  refreshAuto(); recalc(true);
-}
 function shrinkImg(f) {
   return new Promise((res, rej) => { const rd = new FileReader(); rd.onerror = rej; rd.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => { const s = Math.min(1, 900 / Math.max(im.width, im.height)); const cv = document.createElement('canvas'); cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/jpeg', 0.7)); }; im.src = rd.result; }; rd.readAsDataURL(f); });
-}
-function parseNp(k, t) {
-  const got = [], set = (o, f, v, l) => { if (v && !String(o[f] || '').trim()) { o[f] = v; got.push(l + ' ' + v); } };
-  const m = re => { const x = t.match(re); return x ? x[1].trim() : ''; };
-  if (k === 'tf') { const o = S.np; set(o, 'kva', m(/(\d{2,4})\s*k\.?v\.?a/i), 'kVA'); set(o, 'srno', m(/s(?:er|l)\.?\s*(?:ial)?\s*no\.?\s*[:.]?\s*([A-Z0-9\-\/]+)/i), 'Sl.No.'); set(o, 'make', m(/(?:make|manufactur\w*\s*by)\s*[:.]?\s*([A-Za-z][A-Za-z .&]{2,40})/i), 'make'); set(o, 'year', m(/(?:year|yr)\.?\s*(?:of\s*mfg\.?|of\s*manufacture)?\s*[:.]?\s*((?:19|20)\d\d)/i), 'year'); set(o, 'imp', m(/impedance\s*[:.]?\s*(\d+(?:\.\d+)?)/i), 'impedance'); set(o, 'oil', m(/oil\s*(?:qty|quantity)?\D{0,12}(\d{2,4})\s*(?:l|lit)/i), 'oil'); set(o, 'wt', m(/total\s*(?:weight|wt|mass)\D{0,8}(\d{3,5})/i), 'weight'); set(o, 'vg', m(/(Dyn\s?11|Yyn0|Dyn\s?1)/i), 'vector group'); }
-  else { const o = S.eq[k].np; if (o.hp !== undefined) set(o, 'hp', m(/(\d+(?:\.\d+)?)\s*h\.?p/i), 'HP'); if (o.kw !== undefined) set(o, 'kw', m(/(\d+(?:\.\d+)?)\s*k\.?w/i), 'kW'); if (o.rpm !== undefined) set(o, 'rpm', m(/(\d{3,4})\s*r\.?p\.?m/i), 'RPM'); if (o.volt !== undefined) set(o, 'volt', m(/(\d{3})\s*(?:±\s*\d+\s*%\s*)?v(?:olts?)?\b/i), 'V'); if (o.amp !== undefined) set(o, 'amp', m(/(\d+(?:\.\d+)?)\s*a(?:mps?)?\b/i), 'A'); set(o, 'srno', m(/s(?:er|l)\.?\s*(?:ial)?\s*no\.?\s*[:.]?\s*([A-Z0-9\-\/]+)/i), 'Sl.No.'); set(o, 'make', m(/make\s*[:.]?\s*([A-Za-z][A-Za-z .&]{2,40})/i), 'make'); if (o.q !== undefined) set(o, 'q', m(/(\d+(?:\.\d+)?)\s*(?:lps|l\/s)/i), 'discharge'); if (o.h !== undefined) set(o, 'h', m(/head\D{0,10}(\d+(?:\.\d+)?)\s*m/i), 'head'); }
-  return got;
 }
 function eqSummary(sid) {
   const e = S.eq, c = ctxEq(), cl = { repair: 'repair', new: 'new', none: 'no work' };
@@ -2108,6 +2041,463 @@ async function boot() {
   $('#c1').textContent = cnt('I'); $('#c3').textContent = cnt('III', x => x.k === 'sor'); $('#c3d').textContent = cnt('III', x => x.k === 'data'); $('#c4').textContent = cnt('IV', x => x.k === 'row'); $('#c4d').textContent = cnt('IV', x => x.k === 'data'); $('#c2').textContent = cnt('II');
   renderTabs(); recalc(true);
 }
+/* ===================== v16: steel category, zone-wise lead, quarry route map, name plate reading ===================== */
+/* SoR 2026-27, COM-LDLFT-2: lead by trucks / tippers per km, without loading, unloading and idle hire (incl. CP & OH), zone-wise */
+const LEADZ = {
+  I: { sd: [49.3, 69.0, 92.0, 111.7, 131.4, 19.7, 16.4], ca: [47.5, 66.5, 92.0, 111.7, 131.4, 19.7, 16.4], cs: [29.7, 41.6, 57.5, 69.8, 82.1, 12.3, 10.3], br: [79.2, 110.9, 147.9, 179.6, 211.2, 31.7, 26.4] },
+  II: { sd: [48.7, 68.2, 91.0, 110.5, 130.0, 19.5, 16.3], ca: [47.0, 65.8, 91.0, 110.5, 130.0, 19.5, 16.3], cs: [29.4, 41.1, 56.9, 69.0, 81.2, 12.2, 10.2], br: [78.3, 109.7, 146.2, 177.6, 208.9, 31.3, 26.1] },
+  III: { sd: [48.2, 67.5, 90.0, 109.3, 128.6, 19.3, 16.1], ca: [46.5, 65.1, 90.0, 109.3, 128.6, 19.3, 16.1], cs: [29.0, 40.7, 56.2, 68.3, 80.3, 12.1, 10.0], br: [77.4, 108.4, 144.6, 175.5, 206.5, 31.0, 25.8] }
+};
+const ZN = { I: ['Zone-I', 'Municipal Corporations'], II: ['Zone-II', 'Municipalities'], III: ['Zone-III', 'Rural and other areas'] };
+const zKey = () => (S && LEADZ[S.zone]) ? S.zone : 'III';
+const zTxt = () => ZN[zKey()][0];
+function setZoneTable() { LEADT = LEADZ[zKey()]; }
+
+/* ---------- cement and steel: Category-A / Category-B and the full letter reference ---------- */
+const CS_SEPT = { cem: 5500, hysdA: 63000, hysdB: 55000, str: 62000, plate: 65700, flat: 59000 };
+const MEMO_SEPT = 'Engineer-in-Chief (Public Health), Hyderabad, C.Memo No. ____/Cement & Steel/T3/September/2026-27, dated 27-10-2026: rates for the month of September-2026 (1st month of 2nd Quarter) of SoR 2026-27, recommended by the Sub-Committee in its meeting held on 29-09-2026 in the chambers of the Engineer-in-Chief (Admn), I&CAD Department, Jalasoudha, Hyderabad. Rates are delivered at site / consumption point, excluding all taxes.';
+const MEMO_AUG_OLD = 'C.Memo No.146/Cement & Steel/T3/August/2026-27, dated 27-10-2026 of the Engineer-in-Chief (PH)';
+const CSREF = {
+  cem: 'Sl.No.1(a): Ordinary Portland Cement (43 / 53 grade)',
+  hysdA: 'Sl.No.2, Reinforcement Steel (HYSD / TMT), (i) Category-A Steel: major steel manufacturers including PSUs like SAIL, VSP Steel, TATA, Jindal Panther',
+  hysdB: 'Sl.No.2, Reinforcement Steel (HYSD / TMT), (ii) Category-B Steel: other steel manufacturers like Goel, Shyam, Jai Balaji, AFSTAR / MSLIFE TMT, Radha TMT, Sugna TMT, Shree TMT, Grip TMT',
+  str: 'Sl.No.2(c): Mild steel, structural steel, i.e. angles, channels and sections (IS 2062 E250 BR)',
+  plate: 'Sl.No.2(d): M.S. plates (IS 2062 E250 BR)',
+  flat: 'Sl.No.2(b): M.S. flats (IS 2062 E250 BR)'
+};
+const hcat = () => S.mat.hcat === 'B' ? 'B' : 'A';
+const csRef = k => k === 'hysd' ? CSREF['hysd' + hcat()] : CSREF[k];
+const cskLbl = (k, l) => k === 'hysd' ? 'Reinforcement steel HYSD / TMT (Category-' + hcat() + ')' : l;
+function syncHysd() { const v = +S.mat['hysd' + hcat()]; if (v > 0) S.mat.hysd = v; }
+function migrateV16(x, o) {
+  const m = x.mat, om = (o && o.mat) || {};
+  if (om.hysdA == null) { m.hysdA = +om.hysd || CS_SEPT.hysdA; m.hysdB = om.memo === MEMO_AUG_OLD ? 51000 : CS_SEPT.hysdB; m.hcat = 'A'; }
+  // still on the old default August letter: move to the latest letter (September 2026)
+  if (om.memo === MEMO_AUG_OLD && +om.cem === 5400 && +om.hysd === 59000 && +om.str === 58000 && +om.plate === 63000 && +om.flat === 59000) {
+    Object.assign(m, { cem: CS_SEPT.cem, hysdA: CS_SEPT.hysdA, hysdB: CS_SEPT.hysdB, str: CS_SEPT.str, plate: CS_SEPT.plate, flat: CS_SEPT.flat, memo: MEMO_SEPT });
+  }
+  const h = +m['hysd' + (m.hcat === 'B' ? 'B' : 'A')]; if (h > 0) m.hysd = h;
+  return x;
+}
+
+/* ---------- step "Cement, steel & leads" ---------- */
+function matsHTML() {
+  const used = usedLead(), pm = S.mat.pdfMsg || '', hc = hcat();
+  const row = (k, l, d) => {
+    const isH = k === 'hysd', p = isH ? 'mat.hysd' + hc : 'mat.' + k, v = isH ? S.mat['hysd' + hc] : S.mat[k];
+    return `<tr><td class="t">${esc(isH ? 'Reinforcement steel HYSD / TMT' : l)}${isH ? `<div class="seg cat" role="radiogroup">${[['A', 'Category-A steel', 'SAIL, VSP, TATA, Jindal Panther'], ['B', 'Category-B steel', 'Goel, Shyam, Jai Balaji and other makes']].map(([c, t, h]) => `<label class="segopt${hc === c ? ' on' : ''}"><input type="radio" name="hcat" value="${c}" data-hcat="${c}" ${hc === c ? 'checked' : ''}><span><b>${t}</b><small>${h} · Rs ${f0(S.mat['hysd' + c])}</small></span></label>`).join('')}</div>` : ''}</td><td class="q">${f0(d)}</td><td class="n"><input type="number" inputmode="decimal" id="cs_${k}" data-csr="${p}" value="${esc(v)}"></td><td class="t small">${esc(csRef(k))}</td></tr>`;
+  };
+  const z = zKey();
+  return `<p class="lede">1. Cement and steel. Upload the latest cement and steel rate letter (PDF) from the Public Health website (Downloads, Cement Steel Rates). The rates and the letter reference are read from it and filled in below. Check them against the letter; you can also type them.</p>
+  <div class="addrow"><label class="primary filebtn">Upload cement &amp; steel rate PDF<input type="file" id="csPdf" accept="application/pdf,.pdf" hidden></label><span class="muted" id="csPdfMsg">${esc(pm || (S.mat.pdfName ? 'Rates from ' + S.mat.pdfName : 'Now filled from the latest letter on the website: September 2026 rates. Type the C.Memo number from your copy of the letter.'))}</span></div>
+  <div class="tblwrap"><table class="meas csr"><thead><tr><th>Material</th><th>SoR 2026-27, Rs / tonne</th><th>Rate adopted, Rs / tonne</th><th>Reference (item in the letter)</th></tr></thead><tbody>${CSK.map(([k, l, d]) => row(k, l, d)).join('')}</tbody></table></div>
+  <label class="fld wide"><span class="lb">Letter reference (printed in the data, the lead statement and the certificates)</span><textarea rows="3" id="f_mat_memo" data-p="mat.memo">${esc(S.mat.memo)}</textarea></label>
+  <p class="muted">Cement and steel have no lead: the rates in the letter are delivered at site. They are used only for the rate difference over the SoR rate in each data item. The HYSD / TMT steel category you choose is used in every item with reinforcement steel.</p>
+  <p class="lede" style="margin-top:18px">2. Manufactured sand. Wherever sand is in the data of an item, part of it is taken as manufactured sand, as directed in G.O.Ms.No.37, Industries &amp; Commerce (Mines-I), dated 29.05.2018 (natural sand and M-sand 50 : 50), and SoR 2026-27 guideline 3.</p>
+  <div class="msq"><p class="msqh">Wherever sand is in the data, which sand should be used?</p>
+  <label class="msopt"><input type="radio" name="msGo" data-msgo="go" ${S.mat.msGo !== 'nat' ? 'checked' : ''}><span><b>Follow the G.O.: 50% natural sand + 50% manufactured sand</b><small>Half the sand in each data item is taken as M-sand at the M-sand rate below.</small></span></label>
+  <label class="msopt"><input type="radio" name="msGo" data-msgo="nat" ${S.mat.msGo === 'nat' ? 'checked' : ''}><span><b>Full natural sand</b><small>All the sand stays natural sand at the data rate. No M-sand is used.</small></span></label></div>
+  ${S.mat.msGo === 'nat' ? '' : `<div class="grid">${fld('mat.msPct', 'Share of sand taken as M-sand', 'n', { u: '%', h: '50 as per G.O.Ms.No.37' })}${fld('mat.msand', 'M-sand rate (SoR 2026-27 Part-I item 94, crushed stone sand)', 'n', { u: 'Rs / cum' })}</div>`}
+  <p class="lede" style="margin-top:18px">3. Zone for lead rates. The SoR 2026-27 gives lead (conveyance) charges zone-wise. Choose the zone of the work site.</p>
+  <div class="seg" role="radiogroup">${Object.keys(ZN).map(k => `<label class="segopt${z === k ? ' on' : ''}"><input type="radio" name="zone" value="${k}" data-zone="${k}" ${z === k ? 'checked' : ''}><span><b>${ZN[k][0]}</b><small>${ZN[k][1]} · lead 10 km: aggregate Rs ${f1(leadChargeZ(k, 'ca', 10))}</small></span></label>`).join('')}</div>
+  <p class="lede" style="margin-top:18px">4. Find the quarries and leads from the site location (optional). Enter the site coordinates. The app finds the nearest source of each material, works out the distance on metalled road (MR) up to the road nearest to the site, takes the rest as cart track (CT), fills the lead chart below and makes the quarry map PDF.</p>
+  ${qyHTML()}
+  <p class="lede" style="margin-top:18px">5. Lead chart. For each material, enter the source (quarry) and the lead in km, or let step 4 fill them. MR = metalled road, CT = cart track (CT is taken × 1.1, as in the model lead statement). Lead rates are from SoR 2026-27 ${zTxt()} (${ZN[z][1]}), COM-LDLFT-2 (trucks and tippers, without loading, unloading and idle hire charges); for a lead of 5 km or less the rate for that km is taken from the table. M-sand takes the coarse aggregate rate. Where the item description includes initial lead up to 1 km, the net lead rate (lead rate less the 1 km rate) is added; otherwise the full lead rate is added.</p>
+  <div class="tblwrap"><table class="meas lead"><thead><tr><th>Material</th><th>Source of supply</th><th>MR, km</th><th>CT, km</th><th>Total lead</th><th>Lead rate, Rs</th><th>Initial lead 1 km, Rs</th><th>Net lead rate, Rs</th><th>Unit</th></tr></thead><tbody>${LM.map(([k, t, col, u]) => { const r = S.lead[k] || {}, x = leadRow(k); return `<tr class="${used[k] ? 'used' : ''}"><td class="t">${esc(t)}${used[k] ? ' <span class="chip d">used</span>' : ''}</td><td class="t"><input type="text" data-lead="${k}" data-c="src" id="ls_${k}" value="${esc(r.src || '')}" placeholder="quarry / place"></td><td class="n"><input type="number" inputmode="decimal" data-lead="${k}" data-c="mr" id="lm_${k}" value="${esc(r.mr || '')}"></td><td class="n"><input type="number" inputmode="decimal" data-lead="${k}" data-c="ct" id="lt_${k}" value="${esc(r.ct || '')}"></td><td class="q" id="lk_${k}">${x.L ? x.L + ' km' : '—'}</td><td class="q" id="lc_${k}">${x.L ? f1(x.ch) : '—'}</td><td class="q" id="l1_${k}">${x.L ? f1(x.ch1) : '—'}</td><td class="q" id="ln_${k}">${x.L ? f1(x.net) : '—'}</td><td>${esc(u)}</td></tr>`; }).join('')}</tbody></table></div>
+  <p class="muted">Materials marked "used" appear in the data of the items you have added. Leave a lead blank to add no lead for that material.</p>
+  <details class="ana"><summary>SoR 2026-27 lead table used: ${zTxt()} (${ZN[z][1]})</summary><div class="tblwrap"><table class="meas"><thead><tr><th>Lead</th>${Object.keys(LEADT).map(c => `<th>${esc(LCOL[c])}</th>`).join('')}</tr></thead><tbody>${['Up to 1 km', 'Up to 2 km', 'Up to 3 km', 'Up to 4 km', 'Up to 5 km', 'Every km beyond 5 km up to 30 km', 'Every km beyond 30 km'].map((l, i) => `<tr><td class="t">${l}</td>${Object.keys(LEADT).map(c => `<td class="q">${f1(LEADT[c][i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="muted">Labour, material and hire rates in the data stay at SoR 2026-27 Zone-III (rural), as in the Standard Data used by this app.</p></details>`;
+}
+function leadChargeZ(z, col, L) { const t = LEADZ[z][col]; if (L <= 5) return t[L - 1]; if (L <= 30) return r1(t[4] + (L - 5) * t[5]); return r1(t[4] + 25 * t[5] + (L - 30) * t[6]); }
+
+/* ---------- read the cement & steel rate letter ---------- */
+function parseRateLetter(lines) {
+  const rate = l => { const m = String(l).match(/(\d{1,3}(?:[.,]\s?\d{3})+|\d{4,6})\s*(?:\/\s*-|\/|[1lI|t]\s*-|-\s*\/)/) || String(l).match(/(\d{1,3}(?:,\d{3})+)/); if (!m) return null; const v = +m[1].replace(/[.,\s]/g, ''); return v >= 1000 && v <= 300000 ? v : null; };
+  const LBL = { cem: /ordinary\s*port\w*\s*cement|\bO\.?P\.?C\b/i, str: /angles|channels|structural/i, flat: /M\.?\s*S\.?\s*flats?/i, plate: /M\.?\s*S\.?\s*plates?/i, hysdA: /category\s*-?\s*A\b/i, hysdB: /category\s*-?\s*B\b/i };
+  const OTH = /pozz|slag|6\s*r?mm|rods?\b|sheet|wire|pig/i, MAKERS = /manufactur|SAIL|TATA|JINDAL|GOEL|SHYAM|BALAJI|TMT\b|^\s*(i|ii)\)?\s*$/i;
+  const find = k => {
+    const re = LBL[k];
+    for (let i = 0; i < lines.length; i++) if (re.test(lines[i])) {
+      const span = /hysd/.test(k) ? [i, i + 1, i + 2, i + 3, i + 4, i - 1] : [i, i + 1, i - 1, i + 2];
+      for (const j of span) { const l = lines[j]; if (l == null) continue; if (j !== i && (OTH.test(l) || Object.keys(LBL).some(o => o !== k && LBL[o].test(l)))) { if (j > i) break; continue; } const v = rate(l.replace(/IS\s*:?\s*2062|2062/gi, '')); if (v) return v; if (j > i && !MAKERS.test(l) && /hysd/.test(k) && l.length > 60) break; }
+    }
+    return null;
+  };
+  const r = {}; Object.keys(LBL).forEach(k => r[k] = find(k));
+  const all = lines.join(' ');
+  const dt = ((all.match(/Dat?z?ed\s*:?\s*([0-9]{1,2}[.\-\/][0-9]{1,2}[.\-\/][0-9]{2,4})/i) || [])[1] || '').replace(/[.\s]+$/, '');
+  const mn = all.match(/Memo\.?\s*No\.?\s*([0-9Il|t]{2,5}?)\s*[\/l|]\s*Cement/i);
+  let no = mn ? mn[1].replace(/[Il|t]/g, '1') : '';
+  if (!/^\d{2,4}$/.test(no)) no = '';
+  const mm = null;
+  const month = (all.match(/for\s+the\s+month\s+of\s+([A-Za-z]+\s*-?\s*\d{4})/i) || [])[1];
+  const qtr = (all.match(/\(\s*([\dlI])\s*\S{0,3}\s*month\s+of\s*([\dlI])\s*\S{0,3}\s*Quarter\s*\)/i) || []);
+  const meet = (all.match(/(?:held\s+on|Dt\s*[:.]?)\s*([0-9]{1,2}-[0-9]{1,2}-[0-9]{4})/i) || [])[1];
+  const mon = month ? month.replace(/\s+/g, '').replace(/-?(\d{4})$/, '-$1') : '';
+  const ord = n => ({ 1: '1st', 2: '2nd', 3: '3rd' }[n] || n + 'th');
+  const q = qtr.length ? ' (' + ord(String(qtr[1]).replace(/[lI]/, '1')) + ' month of ' + ord(String(qtr[2]).replace(/[lI]/, '1')) + ' Quarter)' : '';
+  const yr = (all.match(/(20\d\d)\s*-\s*(\d\d)\s*SoR/i) || all.match(/of\s+(20\d\d)\s*-\s*(\d\d)/i) || [0, '2026', '27']).slice(1, 3).join('-');
+  const memo = 'Engineer-in-Chief (Public Health), Hyderabad, C.Memo No.' + (no ? no : ' ____') + '/Cement & Steel/T3/' + (month || '').replace(/\s*-?\s*\d{4}$/, '') + '/' + yr + (dt ? ', dated ' + dt : '') + (mon ? ': rates for the month of ' + mon + q + ' of SoR ' + yr : '') + (meet ? ', recommended by the Sub-Committee in its meeting held on ' + meet + ' in the chambers of the Engineer-in-Chief (Admn), I&CAD Department, Jalasoudha, Hyderabad' : '') + '. Rates are delivered at site / consumption point, excluding all taxes.';
+  return { r, memo: (dt || mn || month) ? memo : '', month, noMissing: !no };
+}
+async function readRatePdf(file) {
+  const msg = t => { S.mat.pdfMsg = t; const el = $('#csPdfMsg'); if (el) el.textContent = t; save(); };
+  msg('Reading ' + file.name + ' …');
+  let lines;
+  try { lines = await pdfLines(new Uint8Array(await file.arrayBuffer())); }
+  catch (e) { msg(e && e.message === 'load' ? 'The PDF reader could not load (no connection?). Type the rates from the letter.' : 'Could not read this PDF. Type the rates from the letter.'); return; }
+  if (!lines.join('').trim()) { msg(file.name + ' is a scanned image with no text in it, so the rates cannot be read. Type them from the letter.'); return; }
+  const p = parseRateLetter(lines), got = [], miss = [];
+  const L = { cem: 'Cement', hysdA: 'HYSD Category-A', hysdB: 'HYSD Category-B', str: 'Structural steel', plate: 'M.S. plates', flat: 'M.S. flats' };
+  Object.keys(L).forEach(k => { if (p.r[k]) { S.mat[k] = p.r[k]; got.push(L[k] + ' Rs ' + f0(p.r[k])); } else miss.push(L[k]); });
+  syncHysd();
+  if (p.memo) S.mat.memo = p.memo;
+  S.mat.pdfName = file.name; DC = {};
+  recalc(true);
+  msg(got.length ? 'Read from ' + file.name + ': ' + got.join(', ') + '.' + (miss.length ? ' Not found, please type: ' + miss.join(', ') + '.' : '') + (p.noMissing ? ' The C.Memo number could not be read: type it in the letter reference.' : '') + ' Check the figures and the reference against the letter.' : 'No rates could be found in ' + file.name + '. Type them from the letter.');
+}
+
+/* ---------- quarry finder and route ---------- */
+const QG = [
+  { k: 'q', t: 'Stone quarry / crusher', s: 'Coarse aggregate, stone chips, rubble', mats: ['ca80', 'ca40', 'ca20', 'ca10', 'chips', 'rubble'] },
+  { k: 'ms', t: 'Manufactured sand unit', s: 'M-sand', mats: ['msand'] },
+  { k: 'sd', t: 'Sand reach / sand stockyard', s: 'Natural sand', mats: ['sand', 'sands'] },
+  { k: 'br', t: 'Brick kiln', s: 'Bricks', mats: ['brick'] },
+  { k: 'gv', t: 'Gravel / murrum', s: 'Gravel / murrum (lead 5 km)', mats: ['gravel'], fixed: 5 }
+];
+const QYR = 75000; // search radius around the site, m
+function parseLL(s) {
+  s = String(s || '').trim(); if (!s) return null;
+  let m = s.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || s.match(/[?&](?:q|query|ll|destination|origin)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i);
+  if (!m) { const d = s.match(/(\d+)\s*°\s*(\d+)\s*['′]\s*([\d.]+)?\s*["″]?\s*([NS])[\s,]*(\d+)\s*°\s*(\d+)\s*['′]\s*([\d.]+)?\s*["″]?\s*([EW])/i); if (d) { const a = (+d[1] + d[2] / 60 + (+d[3] || 0) / 3600) * (/S/i.test(d[4]) ? -1 : 1), b = (+d[5] + d[6] / 60 + (+d[7] || 0) / 3600) * (/W/i.test(d[8]) ? -1 : 1); return { lat: a, lng: b }; } }
+  if (!m) m = s.match(/(-?\d{1,2}\.\d+)\s*[,; ]\s*(-?\d{1,3}\.\d+)/);
+  if (!m) return null;
+  const lat = +m[1], lng = +m[2];
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
+const llTxt = p => p ? p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) : '';
+function hav(a, b) { const R = 6371, t = x => x * Math.PI / 180, dl = t(b.lat - a.lat), dg = t(b.lng - a.lng), h = Math.sin(dl / 2) ** 2 + Math.cos(t(a.lat)) * Math.cos(t(b.lat)) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+const gmDir = (o, d, w) => 'https://www.google.com/maps/dir/?api=1&origin=' + o.lat.toFixed(6) + ',' + o.lng.toFixed(6) + '&destination=' + d.lat.toFixed(6) + ',' + d.lng.toFixed(6) + (w ? '&waypoints=' + w.lat.toFixed(6) + ',' + w.lng.toFixed(6) : '') + '&travelmode=driving';
+const gmPt = p => 'https://www.google.com/maps/search/?api=1&query=' + p.lat.toFixed(6) + ',' + p.lng.toFixed(6);
+function qyState() { if (!S.qy || typeof S.qy !== 'object') S.qy = {}; if (!S.site) S.site = { ll: '' }; return S.qy; }
+function qyHTML() {
+  const qy = qyState(), site = parseLL(S.site.ll), rh = qy._rh;
+  const rows = QG.map(g => {
+    const r = qy[g.k] || {}, p = parseLL(r.ll), L = r.mr !== undefined && r.mr !== '' ? Math.ceil((+r.mr || 0) + 1.1 * (+r.ct || 0) - 1e-9) : '';
+    const link = site && p ? `<a href="${esc(gmDir(p, site, rh))}" target="_blank" rel="noopener">Google Maps route</a>` : p ? `<a href="${esc(gmPt(p))}" target="_blank" rel="noopener">Google Maps</a>` : '';
+    return `<tr><td class="t"><b>${esc(g.t)}</b><br><small class="muted">${esc(g.s)}</small></td><td class="t"><input type="text" id="qn_${g.k}" data-qy="${g.k}" data-c="name" value="${esc(r.name || '')}" placeholder="${g.fixed ? 'Nearest village' : 'name, village'}"></td><td class="t"><input type="text" id="qc_${g.k}" data-qy="${g.k}" data-c="ll" value="${esc(r.ll || '')}" placeholder="${g.fixed ? 'not needed' : 'lat, long'}"></td><td class="n"><input type="number" inputmode="decimal" id="qm_${g.k}" data-qy="${g.k}" data-c="mr" value="${esc(r.mr ?? '')}"></td><td class="n"><input type="number" inputmode="decimal" id="qt_${g.k}" data-qy="${g.k}" data-c="ct" value="${esc(r.ct ?? '')}"></td><td class="q">${L !== '' ? L + ' km' : '—'}</td><td class="t small">${esc(r.how || '')}${link ? (r.how ? '<br>' : '') + link : ''}</td></tr>`;
+  }).join('');
+  return `<div class="qy"><div class="grid"><label class="fld wide"><span class="lb">Site coordinates (latitude, longitude)</span><input type="text" id="qy_site" data-site="ll" value="${esc(S.site.ll || '')}" placeholder="e.g. 16.85230, 79.45610, or paste a Google Maps link"><small class="muted">${site ? 'Site: ' + esc(llTxt(site)) + ' · <a href="' + esc(gmPt(site)) + '" target="_blank" rel="noopener">check on Google Maps</a>' : 'In Google Maps, long-press (or right-click) the site and copy the numbers shown.'}</small></label></div>
+  <div class="addrow"><button type="button" class="primary" id="qyFind" ${site ? '' : 'disabled'}>Find nearest sources and leads</button><button type="button" class="sm" id="qyRoute" ${site ? '' : 'disabled'}>Work out leads again for the sources below</button><button type="button" class="sm" id="qyFill">Copy these leads to the lead chart</button><button type="button" class="sm okb" id="qyPdf" ${site ? '' : 'disabled'}>Download quarry map (PDF)</button></div>
+  <p class="muted" id="qyMsg" aria-live="polite">${esc(qy._msg || '')}</p>
+  <div class="tblwrap"><table class="meas qyt"><thead><tr><th>Source for</th><th>Source of supply</th><th>Source coordinates</th><th>MR, km</th><th>CT, km</th><th>Lead<small>MR + 1.1 × CT</small></th><th>How found / check</th></tr></thead><tbody>${rows}</tbody></table></div>
+  ${rh ? `<p class="muted">Nearest metalled road to the site: ${esc(rh.name || 'road')} at ${esc(llTxt(rh))}, ${f1(rh.d)} km from the site. MR is measured from the source along roads up to this point; CT is from this point to the site.</p>` : ''}
+  <details class="ana"><summary>How the sources and distances are found</summary><p class="muted">1) Sources: the app first looks in OpenStreetMap for mapped quarries, crushers, brick kilns and sand points within 75 km of the site. Where it finds none and Claude is available (in the claude.ai app), Claude searches the internet for the nearest working quarry, M-sand unit, sand reach (TGMDC) and brick kilns. You can always type a source and its coordinates yourself, then press "Work out leads again". 2) Distances: road routes come from the free OSRM route service on OpenStreetMap roads. The nearest metalled road to the site is the nearest national / state highway, major district road or other paved road in OpenStreetMap. Where the route service cannot be reached, the straight-line distance × 1.3 is shown, marked approximate. 3) Gravel: lead 5 km, source "nearest village", as you asked. Always check each route with the Google Maps link before adopting the leads.</p></details></div>`;
+}
+async function getJSON(url, opt, ms) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 25000);
+  try { const r = await fetch(url, Object.assign({ signal: ac.signal }, opt || {})); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); }
+}
+async function overpass(q) {
+  const body = 'data=' + encodeURIComponent('[out:json][timeout:40];' + q);
+  for (const u of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
+    try { return await getJSON(u, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, 45000); } catch (e) { }
+  }
+  throw new Error('overpass');
+}
+const elLL = e => e.lat != null ? { lat: e.lat, lng: e.lon } : e.center ? { lat: e.center.lat, lng: e.center.lon } : null;
+function osmName(t) { t = t || {}; return t.name || t['name:en'] || t.operator || ''; }
+function classify(t) {
+  t = t || {}; const n = (osmName(t) + ' ' + (t.product || '') + ' ' + (t.resource || '') + ' ' + (t.industrial || '') + ' ' + (t.man_made || '') + ' ' + (t.craft || '')).toLowerCase();
+  const out = [];
+  if (/brick|kiln/.test(n)) out.push('br');
+  if (/m[\- .]?sand|manufactured sand|robo|crush/.test(n)) out.push('ms');
+  if (/sand\s*(reach|stock|yard|depot|bazaar|point|quarry)|sand$/.test(n) && !/m[\- .]?sand|manufactured/.test(n)) out.push('sd');
+  if (t.landuse === 'quarry' || /quarr|crush|granite|stone|metal|aggregate|jelly/.test(n)) { if (!/brick|sand\s*(reach|stock)/.test(n)) out.push('q'); }
+  return out;
+}
+async function osmSources(site) {
+  const a = `(around:${QYR},${site.lat},${site.lng})`, v = `(around:20000,${site.lat},${site.lng})`;
+  const j = await overpass(`(nwr${a}["landuse"="quarry"];nwr${a}["industrial"~"quarry|mine|brick|crusher",i];nwr${a}["man_made"~"kiln|works"];nwr${a}["craft"~"brick|stonemason",i];nwr${a}["name"~"quarry|crusher|brick|kiln|sand reach|sand stock|m-sand|msand|robo sand|stone",i];node${v}["place"~"^(village|hamlet|town)$"];);out center tags 400;`);
+  const best = {}, vil = [];
+  (j.elements || []).forEach(e => {
+    const p = elLL(e); if (!p) return; const t = e.tags || {};
+    if (/^(village|hamlet|town)$/.test(t.place || '')) { vil.push({ name: osmName(t), p, d: hav(site, p) }); return; }
+    classify(t).forEach(k => { const d = hav(site, p); if (!best[k] || d < best[k].d) best[k] = { name: osmName(t) || (k === 'q' ? 'Stone quarry' : k === 'br' ? 'Brick kiln' : k === 'ms' ? 'Crusher / M-sand unit' : 'Sand point'), p, d, osm: e.type + '/' + e.id }; });
+  });
+  if (!best.ms && best.q) best.ms = Object.assign({}, best.q, { note: 'M-sand taken from the nearest stone quarry / crusher' });
+  vil.sort((x, y) => x.d - y.d);
+  return { best, village: vil.find(x => x.name) };
+}
+let SAMPLE = undefined;
+async function getSample() { if (SAMPLE !== undefined) return SAMPLE; try { SAMPLE = window.claude && window.claude.use ? await window.claude.use('sample') : null; } catch (e) { SAMPLE = null; } return SAMPLE; }
+async function claudeSources(site, need) {
+  const sm = await getSample(); if (!sm) return null;
+  let web = false; try { web = !!(await sm.limits()).webSearch; } catch (e) { }
+  const where = [S.proj.village, S.proj.mandal, S.proj.district].filter(Boolean).join(', ');
+  const ask = { q: 'a working stone quarry or stone crusher that supplies coarse aggregate (metal / jelly) and rubble', ms: 'a manufactured sand (M-sand / robo sand) unit', sd: 'a natural sand reach or sand stockyard (TGMDC Sand Sale Management, sand.telangana.gov.in)', br: 'brick kilns supplying burnt clay bricks' };
+  const prompt = `An irrigation engineer in Telangana, India is preparing the lead statement of a government works estimate. Work site: latitude ${site.lat.toFixed(5)}, longitude ${site.lng.toFixed(5)}${where ? ' (' + where + ')' : ''}.
+${web ? 'Search the internet and find' : 'From what you know, name'} the NEAREST source to this site for each of these:
+${need.map(k => '- ' + k + ': ' + ask[k]).join('\n')}
+Also name the nearest village to the site (key "village").
+For each give its name, village and mandal, its approximate latitude and longitude in decimal degrees, and the web page you used. Prefer licensed / government-listed sources. Do not invent a place: use null if you cannot find one.
+Answer with JSON only, in this shape: {"q":{"name":"","place":"","lat":0,"lng":0,"url":""}, ... , "village":{"name":"","lat":0,"lng":0}}`;
+  const v = await sm.json(prompt, web ? { webSearch: true, modelTier: 'default' } : { modelTier: 'default' });
+  return { v: v || {}, web };
+}
+async function roadHead(site) {
+  const a = `(around:6000,${site.lat},${site.lng})`;
+  const j = await overpass(`(way${a}["highway"~"^(motorway|trunk|primary|secondary|tertiary)(_link)?$"];way${a}["highway"~"^(unclassified|residential|service|road)$"]["surface"~"^(asphalt|paved|concrete|concrete:plates|chipseal|metalled)$"];);out tags geom;`);
+  let best = null;
+  const k = Math.cos(site.lat * Math.PI / 180);
+  (j.elements || []).forEach(w => { const g = w.geometry || []; for (let i = 1; i < g.length; i++) { const A = { x: (g[i - 1].lon - site.lng) * k, y: g[i - 1].lat - site.lat }, B = { x: (g[i].lon - site.lng) * k, y: g[i].lat - site.lat }; const dx = B.x - A.x, dy = B.y - A.y, L2 = dx * dx + dy * dy; let t = L2 ? -(A.x * dx + A.y * dy) / L2 : 0; t = Math.max(0, Math.min(1, t)); const p = { lat: site.lat + A.y + t * dy, lng: site.lng + (A.x + t * dx) / k }, d = hav(site, p); if (!best || d < best.d) best = { lat: p.lat, lng: p.lng, d, name: osmName(w.tags) || (w.tags.ref ? w.tags.ref : (w.tags.highway || '') + ' road') }; } });
+  return best;
+}
+async function osrm(a, b) {
+  const j = await getJSON(`https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`, null, 25000);
+  const r = j.routes && j.routes[0]; if (!r) throw new Error('route');
+  const snap = (j.waypoints || []).map(w => w.distance || 0);
+  return { km: r.distance / 1000, geo: r.geometry.coordinates.map(c => ({ lat: c[1], lng: c[0] })), snapA: snap[0] / 1000, snapB: (snap[1] || 0) / 1000 };
+}
+const km1 = v => Math.round(v * 10) / 10;
+async function routeOne(g, site, rh, net) {
+  const qy = qyState(), r = qy[g.k] = qy[g.k] || {};
+  if (g.fixed) { r.mr = g.fixed; r.ct = 0; if (!r.name) r.name = 'Nearest village'; r.how = 'Default lead 5 km (as directed)'; return; }
+  const p = parseLL(r.ll); if (!p) return;
+  r.geo = null; r.geo2 = null;
+  if (net && rh) {
+    try {
+      const a = await osrm(p, rh); const b = rh.d > 0.05 ? await osrm(rh, site).catch(() => null) : null;
+      r.mr = km1(a.km + a.snapA); r.ct = rh.d > 0.05 ? km1(b ? b.km + b.snapB : rh.d) : 0; r.geo = a.geo; r.geo2 = b ? b.geo : [rh, site];
+      r.how = (r.src || 'Your source') + ' · road route by OSRM (OpenStreetMap)'; r.approx = false; return;
+    } catch (e) { }
+  } else if (net) {
+    try { const a = await osrm(p, site); r.mr = km1(a.km + a.snapA); r.ct = km1(a.snapB); r.geo = a.geo; r.how = (r.src || 'Your source') + ' · road route by OSRM; metalled road near the site not found, the last part off the road is taken as CT'; r.approx = false; return; } catch (e) { }
+  }
+  const d = hav(p, site); r.mr = km1(d * 1.3); r.ct = r.ct || 0; r.approx = true; r.how = (r.src || 'Your source') + ' · APPROXIMATE: straight line ' + f1(d) + ' km × 1.3 (route service not reachable). Measure MR and CT on Google Maps';
+}
+function qyMsg(t) { const qy = qyState(); qy._msg = t; const el = $('#qyMsg'); if (el) el.textContent = t; save(); }
+async function qyFind(onlyRoute) {
+  const site = parseLL(S.site.ll); if (!site) { qyMsg('Enter the site coordinates first.'); return; }
+  const qy = qyState(); let net = true, found = {};
+  if (!onlyRoute) {
+    qyMsg('Looking for quarries, crushers, sand points and brick kilns near the site in OpenStreetMap …');
+    let os = null; try { os = await osmSources(site); } catch (e) { net = false; }
+    if (os) { Object.keys(os.best).forEach(k => { const b = os.best[k]; found[k] = { name: b.name, ll: llTxt(b.p), src: 'OpenStreetMap' + (b.note ? ' (' + b.note + ')' : '') + ', ' + f1(b.d) + ' km away in a straight line' }; }); if (os.village) found.gv = { name: 'Nearest village (' + os.village.name + ')' }; }
+    const need = ['q', 'ms', 'sd', 'br'].filter(k => !found[k] || (k === 'ms' && /taken from/.test(found[k].src)));
+    if (need.length) {
+      qyMsg((net ? 'Not all sources are in OpenStreetMap. ' : '') + 'Asking Claude to search the internet for the nearest sources … (allow it if asked)');
+      try {
+        const c = await claudeSources(site, need.concat(found.gv ? [] : []));
+        if (c) {
+          need.forEach(k => { const x = c.v[k]; if (x && +x.lat && +x.lng) found[k] = { name: [x.name, x.place].filter(Boolean).join(', '), ll: llTxt({ lat: +x.lat, lng: +x.lng }), src: (c.web ? 'Found by Claude on the internet' : 'Suggested by Claude (no web search)') + (x.url && /^https?:\/\//.test(x.url) ? ': ' + x.url : '') + '. Check it' }; });
+          if (!found.gv && c.v.village && c.v.village.name) found.gv = { name: 'Nearest village (' + c.v.village.name + ')' };
+        }
+      } catch (e) { if (e && e.code === 'rate_limited') qyMsg('Claude is busy now; try again in a minute.'); }
+    }
+    if (!found.ms && found.q) found.ms = Object.assign({}, found.q, { src: (found.q.src || '') + ' (M-sand taken from the nearest stone quarry / crusher)' });
+    QG.forEach(g => { const f = found[g.k]; if (!f) return; const r = qy[g.k] = qy[g.k] || {}; if (f.name) r.name = f.name; if (f.ll) r.ll = f.ll; r.src = f.src || r.src; });
+    if (!qy.gv || !qy.gv.name) qy.gv = Object.assign(qy.gv || {}, { name: 'Nearest village' });
+  }
+  qyMsg('Finding the nearest metalled road to the site and the road routes …');
+  let rh = null; try { rh = await roadHead(site); } catch (e) { net = false; }
+  if (net && !rh) { try { await getJSON('https://router.project-osrm.org/nearest/v1/driving/' + site.lng + ',' + site.lat, null, 15000); } catch (e) { net = false; } }
+  qy._rh = rh;
+  for (const g of QG) await routeOne(g, site, rh, net);
+  const miss = QG.filter(g => !g.fixed && !parseLL((qy[g.k] || {}).ll)).map(g => g.t.toLowerCase());
+  fillLeadsFromQy();
+  qyMsg((net ? 'Done. Road distances are from OpenStreetMap roads.' : 'The map and route services could not be reached from here, so distances are approximate (straight line × 1.3). Open the app from your GitHub Pages site for road routes, or measure on Google Maps and type MR and CT.') + (miss.length ? ' Not found: ' + miss.join(', ') + '. Type the source name and its coordinates, then press "Work out leads again".' : '') + ' The lead chart below is filled. Check each route with its Google Maps link.');
+  DC = {}; recalc(true);
+}
+function fillLeadsFromQy() {
+  const qy = qyState();
+  QG.forEach(g => { const r = qy[g.k]; if (!r || r.mr === undefined || r.mr === '') return; g.mats.forEach(m => { S.lead[m] = { src: r.name || g.t, mr: r.mr === '' ? '' : +r.mr, ct: +r.ct ? +r.ct : '' }; }); });
+}
+
+/* ---------- quarry map PDF ---------- */
+const JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+function loadJs(u, test) { if (test()) return Promise.resolve(); return new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); }); }
+const mx = (lng, z) => (lng + 180) / 360 * 256 * 2 ** z, my = (lat, z) => { const s = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * 2 ** z; };
+function loadImg(u, ms) { return new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; const t = setTimeout(() => res(null), ms || 6000); im.onload = () => { clearTimeout(t); res(im); }; im.onerror = () => { clearTimeout(t); res(null); }; im.src = u; }); }
+async function drawMap(W, H, pts, lines, marks, tilesOK) {
+  // pts: all points to fit; lines: [{geo, col, dash, w}]; marks: [{p, t, col}]
+  let z = 16; const pad = 70;
+  const bb = { a: Math.min(...pts.map(p => p.lat)), b: Math.max(...pts.map(p => p.lat)), c: Math.min(...pts.map(p => p.lng)), d: Math.max(...pts.map(p => p.lng)) };
+  while (z > 3 && ((mx(bb.d, z) - mx(bb.c, z)) > W - 2 * pad || (my(bb.a, z) - my(bb.b, z)) > H - 2 * pad)) z--;
+  const cx = (mx(bb.c, z) + mx(bb.d, z)) / 2, cy = (my(bb.a, z) + my(bb.b, z)) / 2, ox = cx - W / 2, oy = cy - H / 2;
+  const X = p => mx(p.lng, z) - ox, Y = p => my(p.lat, z) - oy;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  g.fillStyle = '#f4f1e8'; g.fillRect(0, 0, W, H);
+  let tiles = false;
+  if (tilesOK) {
+    const x0 = Math.floor(ox / 256), x1 = Math.floor((ox + W) / 256), y0 = Math.floor(oy / 256), y1 = Math.floor((oy + H) / 256), jobs = [];
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const n = 2 ** z; if (y < 0 || y >= n) continue; const xx = ((x % n) + n) % n; jobs.push(loadImg(`https://tile.openstreetmap.org/${z}/${xx}/${y}.png`).then(im => { if (im) { g.drawImage(im, x * 256 - ox, y * 256 - oy); tiles = true; } })); }
+    await Promise.all(jobs);
+    try { cv.toDataURL('image/jpeg', 0.5); } catch (e) { g.fillStyle = '#f4f1e8'; g.fillRect(0, 0, W, H); tiles = false; }
+  }
+  if (!tiles) { g.strokeStyle = '#ddd6c4'; g.lineWidth = 1; for (let x = 0; x < W; x += 80) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } for (let y = 0; y < H; y += 80) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } }
+  lines.forEach(l => { if (!l.geo || l.geo.length < 2) return; g.save(); g.strokeStyle = '#ffffff'; g.lineWidth = (l.w || 6) + 4; g.lineJoin = 'round'; g.globalAlpha = 0.8; g.beginPath(); l.geo.forEach((p, i) => i ? g.lineTo(X(p), Y(p)) : g.moveTo(X(p), Y(p))); g.stroke(); g.globalAlpha = 1; g.strokeStyle = l.col; g.lineWidth = l.w || 6; if (l.dash) g.setLineDash(l.dash); g.beginPath(); l.geo.forEach((p, i) => i ? g.lineTo(X(p), Y(p)) : g.moveTo(X(p), Y(p))); g.stroke(); g.restore(); });
+  marks.forEach(m => { const x = X(m.p), y = Y(m.p); g.fillStyle = m.col; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = 'bold 15px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.s || '', x, y + 1); if (m.t) { g.font = 'bold 18px Arial'; g.textAlign = 'left'; const tw = g.measureText(m.t).width; const tx = Math.min(x + 18, W - tw - 10); g.fillStyle = 'rgba(255,255,255,.88)'; g.fillRect(tx - 4, y - 28, tw + 8, 24); g.fillStyle = '#111'; g.fillText(m.t, tx, y - 16); } });
+  // north arrow and scale bar
+  g.fillStyle = '#111'; g.beginPath(); g.moveTo(W - 50, 30); g.lineTo(W - 62, 66); g.lineTo(W - 50, 58); g.lineTo(W - 38, 66); g.closePath(); g.fill(); g.font = 'bold 18px Arial'; g.textAlign = 'center'; g.fillText('N', W - 50, 86);
+  const mpp = 156543.03 * Math.cos(((bb.a + bb.b) / 2) * Math.PI / 180) / 2 ** z, nice = [100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000]; let sm = nice[0]; nice.forEach(n => { if (n / mpp < W / 4) sm = n; });
+  const sl = sm / mpp; g.fillStyle = 'rgba(255,255,255,.88)'; g.fillRect(16, H - 52, sl + 110, 40); g.fillStyle = '#111'; g.fillRect(26, H - 30, sl, 6); g.font = '16px Arial'; g.textAlign = 'left'; g.fillText(sm >= 1000 ? sm / 1000 + ' km' : sm + ' m', 34 + sl, H - 24);
+  g.font = '13px Arial'; g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.88)'; const at = tiles ? 'Map data © OpenStreetMap contributors' : 'Route sketch (background map could not be loaded)'; g.fillRect(W - g.measureText(at).width - 18, H - 26, g.measureText(at).width + 14, 20); g.fillStyle = '#333'; g.fillText(at, W - 10, H - 11);
+  return { url: cv.toDataURL('image/jpeg', 0.86), tiles };
+}
+async function quarryPdf() {
+  const site = parseLL(S.site.ll); if (!site) { toast('Enter the site coordinates first.'); return; }
+  qyMsg('Making the quarry map PDF …');
+  try { await loadJs(JSPDF, () => window.jspdf); } catch (e) { qyMsg('The PDF library could not load. Check the connection and try again.'); return; }
+  const qy = qyState(), rh = qy._rh, { jsPDF } = window.jspdf, doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const W = 297, title = S.proj.work || 'Lift irrigation scheme';
+  const head = (t2) => { doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text('GOVERNMENT OF TELANGANA - IRRIGATION & CAD DEPARTMENT', W / 2, 10, { align: 'center' }); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(doc.splitTextToSize('Name of work: ' + title, W - 30), W / 2, 15, { align: 'center' }); doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(t2, W / 2, 25, { align: 'center' }); };
+  const foot = () => { doc.setFont('helvetica', 'normal'); doc.setFontSize(9); [['Assistant Executive Engineer', 50], ['Deputy Executive Engineer', 148], ['Executive Engineer', 246]].forEach(([t, x]) => doc.text(t, x, 203, { align: 'center' })); };
+  const srcs = QG.filter(g => !g.fixed && parseLL((qy[g.k] || {}).ll));
+  const colr = { q: '#c0392b', ms: '#8e44ad', sd: '#d4a017', br: '#a0522d' };
+  let tilesOK = true;
+  // page 1: key plan of all sources
+  const pts = [site].concat(srcs.map(g => parseLL(qy[g.k].ll))).concat(rh ? [rh] : []);
+  const k1 = await drawMap(1600, 820, pts, srcs.map(g => ({ geo: qy[g.k].geo || [parseLL(qy[g.k].ll), rh || site], col: colr[g.k], w: 5, dash: qy[g.k].geo ? null : [14, 10] })).concat(srcs.length && rh ? [{ geo: (qy[srcs[0].k] || {}).geo2 || [rh, site], col: '#e67e22', w: 5, dash: [10, 8] }] : []), [{ p: site, s: 'S', col: '#1e6fd9', t: 'Work site' }].concat(rh ? [{ p: rh, s: 'R', col: '#2c3e50', t: 'Road head' }] : []).concat(srcs.map((g, i) => ({ p: parseLL(qy[g.k].ll), s: String(i + 1), col: colr[g.k], t: srcs.map((h, j) => qy[h.k].ll === qy[g.k].ll ? (j + 1) : 0).filter(Boolean).join(', ') + '. ' + (qy[g.k].name || g.t).slice(0, 40), dup: srcs.findIndex(h => qy[h.k].ll === qy[g.k].ll) !== i })).filter(m => !m.dup)), tilesOK);
+  tilesOK = k1.tiles;
+  head('QUARRY MAP (KEY PLAN): SOURCES OF MATERIALS AND LEADS');
+  doc.addImage(k1.url, 'JPEG', 10, 29, 277, 142);
+  doc.setFontSize(8.5); doc.setFont('helvetica', 'bold');
+  const cols = [10, 70, 135, 175, 193, 211, 230], hdrs = ['Material', 'Source of supply', 'Source coordinates', 'MR km', 'CT km', 'Lead km', 'How found'];
+  let y = 176; hdrs.forEach((h, i) => doc.text(h, cols[i], y)); doc.setFont('helvetica', 'normal');
+  QG.forEach((g, i) => { const r = qy[g.k] || {}; if (r.mr === undefined || r.mr === '') return; y += 4.6; if (y > 197) return; const L = Math.ceil((+r.mr || 0) + 1.1 * (+r.ct || 0) - 1e-9); [g.s.slice(0, 38), String(r.name || '').slice(0, 42), r.ll || '-', String(r.mr), String(r.ct || 0), String(L), (r.approx ? 'Approximate, check' : g.fixed ? 'Default 5 km' : 'Road route (OSM)')].forEach((t, j) => doc.text(String(t), cols[j], y)); });
+  doc.setFontSize(8); doc.text('Site: ' + llTxt(site) + (rh ? '   Road head (nearest metalled road): ' + llTxt(rh) + ', ' + (rh.name || '') : '') + '   Lead = MR + 1.1 x CT, rounded up', 10, 199.5);
+  foot();
+  // one page per source
+  for (const g of srcs) {
+    const r = qy[g.k], p = parseLL(r.ll), i = srcs.indexOf(g) + 1;
+    const lines = [{ geo: r.geo || [p, rh || site], col: '#1d4ed8', w: 7, dash: r.geo ? null : [16, 10] }];
+    if (+r.ct > 0 || r.geo2) lines.push({ geo: r.geo2 || [rh || p, site], col: '#dc2626', w: 6, dash: [12, 9] });
+    const m = await drawMap(1600, 820, [p, site].concat(r.geo || []).concat(r.geo2 || []).concat(rh ? [rh] : []), lines, [{ p, s: 'Q', col: colr[g.k], t: (r.name || g.t).slice(0, 48) }, { p: site, s: 'S', col: '#1e6fd9', t: 'Work site' }].concat(rh && +r.ct > 0 ? [{ p: rh, s: 'R', col: '#2c3e50', t: 'Road head' }] : []), tilesOK);
+    doc.addPage(); head('QUARRY MAP ' + i + ': ' + g.s.toUpperCase());
+    doc.addImage(m.url, 'JPEG', 10, 29, 277, 142);
+    const L = Math.ceil((+r.mr || 0) + 1.1 * (+r.ct || 0) - 1e-9);
+    doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.text('Source: ' + (r.name || g.t), 10, 177); doc.setFont('helvetica', 'normal');
+    doc.text(doc.splitTextToSize(`Source at ${r.ll}. Work site at ${llTxt(site)}.${rh ? ' Nearest metalled road to the site (road head R): ' + llTxt(rh) + (rh.name ? ', ' + rh.name : '') + '.' : ''}`, 180), 10, 182);
+    doc.text(doc.splitTextToSize(r.how || '', 180), 10, 192);
+    doc.setFont('helvetica', 'bold'); doc.text('Metalled road (MR), Q to R: ' + r.mr + ' km', 200, 177); doc.text('Cart track (CT), R to S: ' + (r.ct || 0) + ' km', 200, 182); doc.text('Lead = MR + 1.1 x CT = ' + L + ' km', 200, 187);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text('Blue: metalled road. Red dashed: cart track.', 200, 192);
+    foot();
+  }
+  await saveFile(((S.proj.scheme || 'LIS') + ' quarry map').replace(/[^\w\- ]+/g, '').trim() + '.pdf', doc.output('blob'));
+  qyMsg('Quarry map PDF made: a key plan and one page for each source.' + (k1.tiles ? '' : ' The background map could not be loaded here, so the PDF shows a route sketch on a grid; from your GitHub Pages site the OpenStreetMap background is included.'));
+}
+
+/* ---------- name plates: read from upload (photo or PDF), or type ---------- */
+const npFields = k => (k === 'tf' ? NP : EQ[k].np).filter(f => f[0] !== 'cond' && f[0] !== 'loc');
+const npObj = k => k === 'tf' ? S.np : S.eq[k].np;
+const npMode = k => ((S.eq.npm || {})[k]) === 'self' ? 'self' : 'auto';
+function filesHTML(k) {
+  const fs = S.eq.files[k] || [], md = npMode(k);
+  return `<div class="seg npmode" role="radiogroup">${[['auto', 'Read from a photo / PDF', 'Upload the name plate; the details are read and filled in'], ['self', 'I will type the details', 'Upload is only kept for reference']].map(([v, t, h]) => `<label class="segopt${md === v ? ' on' : ''}"><input type="radio" name="npm_${k}" value="${v}" data-npm="${k}" ${md === v ? 'checked' : ''}><span><b>${t}</b><small>${h}</small></span></label>`).join('')}</div>
+  <div class="npup"><label class="ghost file">${md === 'auto' ? 'Upload name plate photo / PDF to read' : 'Upload name plate photo / PDF (reference)'}<input type="file" accept="image/*,.pdf,application/pdf" multiple data-npfile="${k}"></label>${md === 'auto' && fs.some(f => f.t === 'img' || f.t === 'pdf') ? `<button type="button" class="sm" data-npread="${k}">Read again</button>` : ''}<span class="muted" id="npmsg_${k}" aria-live="polite">${esc(S.eq['msg_' + k] || (fs.length ? '' : md === 'auto' ? 'A clear, straight photo of the whole plate reads best.' : 'Type the details from the name plate in the boxes below.'))}</span></div>${fs.length ? `<div class="thumbs">${fs.map((f, j) => `<figure>${f.d ? `<img src="${f.d}" alt="Name plate ${j + 1}">` : `<div class="pdfic">PDF</div>`}<figcaption>${esc(f.n)}</figcaption><button type="button" class="x" data-npdel="${k}" data-j="${j}" aria-label="Remove file">×</button></figure>`).join('')}</div>` : ''}`;
+}
+const NPBLOB = {}; // full-size images for reading, this visit only
+function imgBlob(src, maxPx, q, rot) {
+  return new Promise((res, rej) => { const im = new Image(); im.onerror = rej; im.onload = () => { const s = Math.min(1, maxPx / Math.max(im.width, im.height)); const w = Math.round(im.width * s), h = Math.round(im.height * s), r = rot || 0, cv = document.createElement('canvas'); cv.width = r % 180 ? h : w; cv.height = r % 180 ? w : h; const g = cv.getContext('2d'); g.translate(cv.width / 2, cv.height / 2); g.rotate(r * Math.PI / 180); g.drawImage(im, -w / 2, -h / 2, w, h); cv.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', q || 0.85); }; im.src = typeof src === 'string' ? src : URL.createObjectURL(src); });
+}
+async function pdfPageImg(buf) { const lib = await loadPdfJs(), doc = await lib.getDocument({ data: buf }).promise, pg = await doc.getPage(1), vp = pg.getViewport({ scale: 2 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; return await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85)); }
+async function addNpFiles(k, files) {
+  const msg = t => { S.eq['msg_' + k] = t; const el = $('#npmsg_' + k); if (el) el.textContent = t; };
+  const auto = npMode(k) === 'auto', texts = [], imgs = [];
+  NPBLOB[k] = NPBLOB[k] || [];
+  for (const f of files) {
+    if ((S.eq.files[k] || []).length >= 6) { msg('Up to 6 files per name plate.'); break; }
+    if (/pdf/i.test(f.type) || /\.pdf$/i.test(f.name)) {
+      let txt = '', buf = new Uint8Array(await f.arrayBuffer());
+      try { txt = (await pdfLines(buf.slice())).join('\n'); } catch (e) { }
+      S.eq.files[k].push({ n: f.name, t: 'pdf', x: txt.slice(0, 4000) });
+      if (txt.trim()) texts.push(txt); else if (auto) { try { const b = await pdfPageImg(buf); if (b) { imgs.push(b); NPBLOB[k].push(b); } } catch (e) { } }
+    } else {
+      const d = await shrinkImg(f).catch(() => null);
+      S.eq.files[k].push({ n: f.name, t: 'img', d });
+      if (auto) { const b = await imgBlob(f, 1600, 0.85).catch(() => null); if (b) { imgs.push(b); NPBLOB[k].push(b); } }
+    }
+  }
+  if (!auto) { msg('Saved for reference. Type the details from the name plate in the boxes below.'); refreshAuto(); recalc(true); return; }
+  await readNp(k, texts, imgs);
+}
+async function readNp(k, texts, imgs) {
+  const msg = t => { S.eq['msg_' + k] = t; const el = $('#npmsg_' + k); if (el) el.textContent = t; save(); };
+  const flds = npFields(k), o = npObj(k), got = [];
+  const put = (f, v) => { v = String(v == null ? '' : v).trim(); if (!v || /^(null|n\/?a|-|unknown|not visible)$/i.test(v)) return; o[f] = v; const fl = flds.find(x => x[0] === f); got.push((fl ? fl[1] : f) + ' ' + v + (fl && fl[2] && fl[2] !== '%' ? ' ' + fl[2] : '')); };
+  // 1) Claude reads the photo (in the claude.ai app)
+  const sm = imgs.length || texts.length ? await getSample() : null;
+  let lim = null; if (sm) { try { lim = await sm.limits(); } catch (e) { } }
+  if (sm && (texts.length || (lim && lim.images))) {
+    msg('Claude is reading the name plate … (allow it if asked)');
+    const what = k === 'tf' ? 'distribution transformer' : k === 'pump' ? 'pump' : k === 'vac' ? 'vacuum pump' : 'electric motor';
+    const prompt = `Read this ${what} name plate and return its details as JSON with exactly these keys (value as text, in the unit given; use "" if the plate does not show it, never guess):
+${flds.map(([f, l, u]) => `"${f}": ${l}${u ? ' in ' + u : ''}`).join('\n')}
+Notes: the photo may be rotated or worn; read it carefully. If discharge / capacity is in m³/hr, convert it to lps (÷ 3.6) and keep 1 decimal. Rating in kW and HP: give both if one is printed (1 HP = 0.746 kW). Serial no. may be printed as S.No., Sl.No. or M/C No. Make is the manufacturer's name.
+${texts.length ? 'Text from the uploaded PDF:\n' + texts.join('\n').slice(0, 6000) : ''}
+Answer with the JSON object only.`;
+    try {
+      const v = await sm.json(prompt, Object.assign({ modelTier: 'default' }, imgs.length && lim && lim.images ? { images: imgs.slice(0, 4) } : {}));
+      if (v && typeof v === 'object') flds.forEach(([f]) => put(f, v[f]));
+      msg(got.length ? 'Read by Claude and filled in: ' + got.join(', ') + '. Check each value against the plate.' : 'Claude could not read the details from this upload. Type them in the boxes below.');
+      refreshAuto(); recalc(true); return;
+    } catch (e) { if (e && e.code === 'not_granted') SAMPLE = null; }
+  }
+  // 2) PDF text
+  texts.forEach(t => got.push(...parseNp(k, t, true)));
+  // 3) free text reader (Tesseract) for photos
+  if (imgs.length && !got.length) {
+    msg('Reading the photo with the free text reader … this can take a minute the first time.');
+    try { for (const b of imgs.slice(0, 3)) { const t = await ocrBest(b); if (t) got.push(...parseNp(k, t, true)); } } catch (e) { }
+  }
+  msg(got.length ? 'Read and filled in: ' + got.join(', ') + '. Check each value against the plate; photos of worn or shiny plates often read wrongly.' : imgs.length ? 'The details could not be read from this photo. Type them in the boxes below (or open the app in claude.ai, where Claude reads photos well).' : 'Saved. Type the details from the name plate in the boxes below.');
+  refreshAuto(); recalc(true);
+}
+const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+let TW = null;
+async function ocrBest(blob) {
+  await loadJs(TESS, () => window.Tesseract);
+  if (!TW) TW = await window.Tesseract.createWorker('eng', 1, { workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js', corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1', langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int' });
+  let best = null;
+  for (const r of [0, 90, 270]) { const b = r ? await imgBlob(blob, 1800, 0.9, r) : blob; const x = await TW.recognize(b); const c = x.data.confidence || 0; if (!best || c > best.c) best = { c, t: x.data.text }; if (c > 70) break; }
+  return best && best.c > 30 ? best.t : '';
+}
+function parseNp(k, t, ow) {
+  const got = [], set = (o, f, v, l) => { v = (v || '').trim(); if (v && (ow || !String(o[f] || '').trim())) { o[f] = v; got.push(l + ' ' + v); } };
+  const m = re => { const x = t.match(re); return x ? x[1].trim() : ''; };
+  if (k === 'tf') { const o = S.np; set(o, 'kva', m(/(\d{2,4})\s*k\.?v\.?a/i), 'kVA'); set(o, 'srno', m(/s(?:er|l)\.?\s*(?:ial)?\s*no\.?\s*[:.]?\s*([A-Z0-9\-\/]+)/i), 'Sl.No.'); set(o, 'make', m(/(?:make|manufactur\w*\s*by)\s*[:.]?\s*([A-Za-z][A-Za-z .&]{2,40})/i), 'make'); set(o, 'year', m(/(?:year|yr)\.?\s*(?:of\s*mfg\.?|of\s*manufacture)?\s*[:.]?\s*((?:19|20)\d\d)/i), 'year'); set(o, 'imp', m(/impedance\s*[:.%]?\s*(\d+(?:\.\d+)?)/i), 'impedance'); set(o, 'oil', m(/oil\s*(?:qty|quantity)?\D{0,12}(\d{2,4})\s*(?:l|lit)/i), 'oil'); set(o, 'wt', m(/total\s*(?:weight|wt|mass)\D{0,8}(\d{3,5})/i), 'weight'); set(o, 'vg', m(/(Dyn\s?11|Yyn0|Dyn\s?1)/i), 'vector group'); set(o, 'ihv', m(/H\.?V\.?\s*(?:current|amps?)\D{0,6}(\d+(?:\.\d+)?)/i), 'HV current'); set(o, 'ilv', m(/L\.?V\.?\s*(?:current|amps?)\D{0,6}(\d+(?:\.\d+)?)/i), 'LV current'); }
+  else {
+    const o = S.eq[k].np;
+    if (o.hp !== undefined) set(o, 'hp', m(/(\d+(?:\.\d+)?)\s*h\.?p\b/i), 'HP');
+    if (o.kw !== undefined) set(o, 'kw', m(/(?:output|rating|power)?\D{0,6}(\d+(?:\.\d+)?)\s*k\.?w\b/i), 'kW');
+    if (o.hp !== undefined && !String(o.hp).trim() && +o.kw) { o.hp = String(Math.round(+o.kw / 0.746)); got.push('HP ' + o.hp + ' (from kW)'); }
+    if (o.rpm !== undefined) set(o, 'rpm', m(/(?:speed\D{0,4})?(\d{3,4})\s*r\.?p\.?m/i) || m(/speed\D{0,6}(\d{3,4})/i), 'RPM');
+    if (o.volt !== undefined) set(o, 'volt', m(/volt\w*\D{0,4}(\d{3})/i) || m(/(\d{3})\s*(?:±\s*\d+\s*%\s*)?v(?:olts?)?\b/i), 'V');
+    if (o.amp !== undefined) set(o, 'amp', m(/current\D{0,4}(\d+(?:\.\d+)?)/i) || m(/(\d+(?:\.\d+)?)\s*a(?:mps?)?\b/i), 'A');
+    if (o.frame !== undefined) set(o, 'frame', m(/frame\s*[:.]?\s*([A-Z0-9]{3,10})/i), 'frame');
+    if (o.ins !== undefined) set(o, 'ins', m(/ins\w*\.?\s*class\s*[:.]?\s*([ABEFH])\b/i), 'insulation');
+    set(o, 'srno', m(/(?:s(?:er|l)\.?\s*(?:ial)?\s*no|m\/?c\.?\s*no)\.?\s*[:.]?\s*([A-Z0-9][A-Z0-9\-\/]{3,})/i), 'Sl.No.');
+    set(o, 'make', m(/make\s*[:.]?\s*([A-Za-z][A-Za-z .&]{2,40})/i) || m(/(kirloskar|crompton|siemens|abb|bharat bijlee|marathon|havells|ksb|flowmore|jyoti|mather|wpil|beacon|texmo|cri)\b/i), 'make');
+    if (o.q !== undefined) { const lp = m(/(\d+(?:\.\d+)?)\s*(?:lps|l\/s)/i), mh = m(/(?:capacity|discharge)?\D{0,6}(\d+(?:\.\d+)?)\s*m\s*[³3]\s*\/\s*h/i); set(o, 'q', lp || (mh ? String(Math.round(+mh / 3.6 * 10) / 10) : ''), 'discharge'); }
+    if (o.h !== undefined) set(o, 'h', m(/(?:head|t\.?\s*d\.?\s*h)\.?\D{0,10}(\d+(?:\.\d+)?)\s*(?:m|mtr)/i), 'head');
+    if (o.model !== undefined) set(o, 'model', m(/(?:model|fig)\.?\s*[:.]?\s*([A-Z0-9\-\/]{2,})/i), 'model');
+  }
+  return got;
+}
+function bindV16() {
+  $$('#form [data-csr]').forEach(el => el.oninput = () => { const ks = el.dataset.csr.split('.'); S.mat[ks[1]] = el.value === '' ? 0 : +el.value; syncHysd(); DC = {}; soft(); });
+  $$('#form [data-hcat]').forEach(el => el.onchange = () => { S.mat.hcat = el.dataset.hcat; syncHysd(); DC = {}; recalc(true); });
+  $$('#form [data-zone]').forEach(el => el.onchange = () => { S.zone = el.dataset.zone; setZoneTable(); DC = {}; recalc(true); });
+  const si = $('#qy_site'); if (si) si.onchange = () => { S.site.ll = si.value; const p = parseLL(si.value); if (p) si.value = S.site.ll = llTxt(p); save(); renderStep(); };
+  $$('#form [data-qy]').forEach(el => el.onchange = () => { const qy = qyState(), r = qy[el.dataset.qy] = qy[el.dataset.qy] || {}, c = el.dataset.c; if (c === 'll') { const p = parseLL(el.value); r.ll = p ? llTxt(p) : el.value; r.src = 'Entered by you'; } else if (c === 'mr' || c === 'ct') { r[c] = el.value === '' ? '' : +el.value; r.approx = false; r.how = 'Entered by you'; } else r[c] = el.value; save(); });
+  const b1 = $('#qyFind'); if (b1) b1.onclick = () => { b1.disabled = true; qyFind(false).finally(() => { const b = $('#qyFind'); if (b) b.disabled = false; }); };
+  const b2 = $('#qyRoute'); if (b2) b2.onclick = () => { b2.disabled = true; qyFind(true).finally(() => { const b = $('#qyRoute'); if (b) b.disabled = false; }); };
+  const b3 = $('#qyFill'); if (b3) b3.onclick = () => { fillLeadsFromQy(); DC = {}; recalc(true); toast('Leads copied to the lead chart.'); };
+  const b4 = $('#qyPdf'); if (b4) b4.onclick = () => { b4.disabled = true; quarryPdf().catch(e => qyMsg('Could not make the PDF: ' + (e && e.message || e))).finally(() => { const b = $('#qyPdf'); if (b) b.disabled = false; }); };
+  $$('[data-npm]').forEach(el => el.onchange = () => { S.eq.npm = S.eq.npm || {}; S.eq.npm[el.dataset.npm] = el.value; S.eq['msg_' + el.dataset.npm] = ''; recalc(true); });
+  $$('[data-npread]').forEach(b => b.onclick = async () => { const k = b.dataset.npread, fs = S.eq.files[k] || []; const imgs = (NPBLOB[k] || []).slice(); if (!imgs.length) for (const f of fs) if (f.d) { const bl = await imgBlob(f.d, 1600, 0.9).catch(() => null); if (bl) imgs.push(bl); } readNp(k, fs.filter(f => f.t === 'pdf' && f.x).map(f => f.x), imgs); });
+}
+
 document.addEventListener('DOMContentLoaded', boot);
 </script>
 <script>
