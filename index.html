@@ -156,7 +156,7 @@ footer.site{border-top:1px solid var(--line);font-size:12px;color:var(--muted)}f
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 @media print{.mast,.codes,.hero,.how,#work,.basis,footer.site,#tabs,.outhead .ctl{display:none!important}#out{border:0;padding:0}body{background:#fff;color:#000}}
 .csr td.small,.qyt td.small{font-size:12.5px;line-height:1.35;max-width:420px}.csr .seg.cat{margin:6px 0 0}.csr .seg.cat label.segopt{flex:1 1 180px;padding:6px 8px}
-.qyt input{min-width:120px}.qy{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}.seg.npmode{margin:4px 0 8px}
+.qyt input{min-width:120px}.qy{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}.seg.npmode{margin:4px 0 8px}.dmsrow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:8px 0}.dmsrow>b{width:6.5em;align-self:center}.dmsb{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted)}.dmsb input{font-size:16px;padding:8px}.dmsrow select{font-size:16px;padding:8px}
 </style>
 <style>
 /* Item-wise entry: cards, cascading SSR picker, measurement rows */
@@ -2055,7 +2055,7 @@ function setZoneTable() { LEADT = LEADZ[zKey()]; }
 
 /* ---------- cement and steel: Category-A / Category-B and the full letter reference ---------- */
 const CS_SEPT = { cem: 5500, hysdA: 63000, hysdB: 55000, str: 62000, plate: 65700, flat: 59000 };
-const MEMO_SEPT = 'Engineer-in-Chief (Public Health), Hyderabad, C.Memo No. ____/Cement & Steel/T3/September/2026-27, dated 27-10-2026: rates for the month of September-2026 (1st month of 2nd Quarter) of SoR 2026-27, recommended by the Sub-Committee in its meeting held on 29-09-2026 in the chambers of the Engineer-in-Chief (Admn), I&CAD Department, Jalasoudha, Hyderabad. Rates are delivered at site / consumption point, excluding all taxes.';
+const MEMO_SEPT = 'Engineer-in-Chief (Public Health), Hyderabad, C.Memo No. 146/Cement & Steel/T3/September/2026-27 Dated 27.10.2026.';
 const MEMO_AUG_OLD = 'C.Memo No.146/Cement & Steel/T3/August/2026-27, dated 27-10-2026 of the Engineer-in-Chief (PH)';
 const CSREF = {
   cem: 'Sl.No.1(a): Ordinary Portland Cement (43 / 53 grade)',
@@ -2076,6 +2076,7 @@ function migrateV16(x, o) {
   if (om.memo === MEMO_AUG_OLD && +om.cem === 5400 && +om.hysd === 59000 && +om.str === 58000 && +om.plate === 63000 && +om.flat === 59000) {
     Object.assign(m, { cem: CS_SEPT.cem, hysdA: CS_SEPT.hysdA, hysdB: CS_SEPT.hysdB, str: CS_SEPT.str, plate: CS_SEPT.plate, flat: CS_SEPT.flat, memo: MEMO_SEPT });
   }
+  if (/^Engineer-in-Chief \(Public Health\), Hyderabad, C\.Memo No\. ____\/Cement & Steel\/T3\/September\/2026-27, dated 27-10-2026: rates/.test(m.memo || '')) m.memo = MEMO_SEPT;
   const h = +m['hysd' + (m.hcat === 'B' ? 'B' : 'A')]; if (h > 0) m.hysd = h;
   return x;
 }
@@ -2089,7 +2090,7 @@ function matsHTML() {
   };
   const z = zKey();
   return `<p class="lede">1. Cement and steel. Upload the latest cement and steel rate letter (PDF) from the Public Health website (Downloads, Cement Steel Rates). The rates and the letter reference are read from it and filled in below. Check them against the letter; you can also type them.</p>
-  <div class="addrow"><label class="primary filebtn">Upload cement &amp; steel rate PDF<input type="file" id="csPdf" accept="application/pdf,.pdf" hidden></label><span class="muted" id="csPdfMsg">${esc(pm || (S.mat.pdfName ? 'Rates from ' + S.mat.pdfName : 'Now filled from the latest letter on the website: September 2026 rates. Type the C.Memo number from your copy of the letter.'))}</span></div>
+  <div class="addrow"><label class="primary filebtn">Upload cement &amp; steel rate PDF<input type="file" id="csPdf" accept="application/pdf,.pdf" hidden></label><span class="muted" id="csPdfMsg">${esc(pm || (S.mat.pdfName ? 'Rates from ' + S.mat.pdfName : 'Now filled from the latest letter: C.Memo No.146, September 2026 rates.'))}</span></div>
   <div class="tblwrap"><table class="meas csr"><thead><tr><th>Material</th><th>SoR 2026-27, Rs / tonne</th><th>Rate adopted, Rs / tonne</th><th>Reference (item in the letter)</th></tr></thead><tbody>${CSK.map(([k, l, d]) => row(k, l, d)).join('')}</tbody></table></div>
   <label class="fld wide"><span class="lb">Letter reference (printed in the data, the lead statement and the certificates)</span><textarea rows="3" id="f_mat_memo" data-p="mat.memo">${esc(S.mat.memo)}</textarea></label>
   <p class="muted">Cement and steel have no lead: the rates in the letter are delivered at site. They are used only for the rate difference over the SoR rate in each data item. The HYSD / TMT steel category you choose is used in every item with reinforcement steel.</p>
@@ -2136,7 +2137,7 @@ function parseRateLetter(lines) {
   const ord = n => ({ 1: '1st', 2: '2nd', 3: '3rd' }[n] || n + 'th');
   const q = qtr.length ? ' (' + ord(String(qtr[1]).replace(/[lI]/, '1')) + ' month of ' + ord(String(qtr[2]).replace(/[lI]/, '1')) + ' Quarter)' : '';
   const yr = (all.match(/(20\d\d)\s*-\s*(\d\d)\s*SoR/i) || all.match(/of\s+(20\d\d)\s*-\s*(\d\d)/i) || [0, '2026', '27']).slice(1, 3).join('-');
-  const memo = 'Engineer-in-Chief (Public Health), Hyderabad, C.Memo No.' + (no ? no : ' ____') + '/Cement & Steel/T3/' + (month || '').replace(/\s*-?\s*\d{4}$/, '') + '/' + yr + (dt ? ', dated ' + dt : '') + (mon ? ': rates for the month of ' + mon + q + ' of SoR ' + yr : '') + (meet ? ', recommended by the Sub-Committee in its meeting held on ' + meet + ' in the chambers of the Engineer-in-Chief (Admn), I&CAD Department, Jalasoudha, Hyderabad' : '') + '. Rates are delivered at site / consumption point, excluding all taxes.';
+  const memo = 'Engineer-in-Chief (Public Health), Hyderabad, C.Memo No. ' + (no ? no : '____') + '/Cement & Steel/T3/' + (month || '').replace(/\s*-?\s*\d{4}$/, '') + '/' + yr + (dt ? ' Dated ' + dt.replace(/[-\/]/g, '.') : '') + '.';
   return { r, memo: (dt || mn || month) ? memo : '', month, noMissing: !no };
 }
 async function readRatePdf(file) {
@@ -2165,20 +2166,46 @@ const QG = [
   { k: 'gv', t: 'Gravel / murrum', s: 'Gravel / murrum (lead 5 km)', mats: ['gravel'], fixed: 5 }
 ];
 const QYR = 75000; // search radius around the site, m
+function dmsVal(d, m, sec) { return (+d || 0) + (+m || 0) / 60 + (+sec || 0) / 3600; }
 function parseLL(s) {
   s = String(s || '').trim(); if (!s) return null;
   let m = s.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || s.match(/[?&](?:q|query|ll|destination|origin)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i);
-  if (!m) { const d = s.match(/(\d+)\s*°\s*(\d+)\s*['′]\s*([\d.]+)?\s*["″]?\s*([NS])[\s,]*(\d+)\s*°\s*(\d+)\s*['′]\s*([\d.]+)?\s*["″]?\s*([EW])/i); if (d) { const a = (+d[1] + d[2] / 60 + (+d[3] || 0) / 3600) * (/S/i.test(d[4]) ? -1 : 1), b = (+d[5] + d[6] / 60 + (+d[7] || 0) / 3600) * (/W/i.test(d[8]) ? -1 : 1); return { lat: a, lng: b }; } }
+  if (!m) {
+    // degrees, minutes, seconds: 16°51'08.3"N 79°27'22.0"E, 16 51 08.3 N 79 27 22 E, N16°51'8" E79°27'22", or without N/E
+    const t = s.replace(/[°º˚d]/gi, ' ').replace(/['′’m]/g, ' ').replace(/["″”s]|''/g, ' ').replace(/,/g, ' ');
+    const d = t.match(/^\s*([NS])?\s*(\d{1,2}(?:\.\d+)?)\s+(\d{1,2}(?:\.\d+)?)(?:\s+(\d{1,2}(?:\.\d+)?))?\s*([NS])?\s+([EW])?\s*(\d{1,3}(?:\.\d+)?)\s+(\d{1,2}(?:\.\d+)?)(?:\s+(\d{1,2}(?:\.\d+)?))?\s*([EW])?\s*$/i);
+    if (d && /\s/.test(s.trim()) && (d[4] !== undefined || d[9] !== undefined || /[°'"NSEW]/i.test(s))) {
+      const a = dmsVal(d[2], d[3], d[4]) * (/S/i.test(d[1] || d[5] || '') ? -1 : 1), b = dmsVal(d[7], d[8], d[9]) * (/W/i.test(d[6] || d[10] || '') ? -1 : 1);
+      if (a <= 90 && b <= 180) return { lat: a, lng: b };
+    }
+  }
   if (!m) m = s.match(/(-?\d{1,2}\.\d+)\s*[,; ]\s*(-?\d{1,3}\.\d+)/);
   if (!m) return null;
   const lat = +m[1], lng = +m[2];
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
 }
+function toDMS(v, pos, neg) { const a = Math.abs(v); let d = Math.floor(a), mi = Math.floor((a - d) * 60), se = Math.round(((a - d) * 60 - mi) * 600) / 10; if (se >= 60) { se = 0; mi++; } if (mi >= 60) { mi = 0; d++; } return { d, m: mi, s: se, h: v < 0 ? neg : pos }; }
+const dmsTxt = p => { const a = toDMS(p.lat, 'N', 'S'), b = toDMS(p.lng, 'E', 'W'); return `${a.d}°${a.m}'${a.s}"${a.h} ${b.d}°${b.m}'${b.s}"${b.h}`; };
 const llTxt = p => p ? p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) : '';
 function hav(a, b) { const R = 6371, t = x => x * Math.PI / 180, dl = t(b.lat - a.lat), dg = t(b.lng - a.lng), h = Math.sin(dl / 2) ** 2 + Math.cos(t(a.lat)) * Math.cos(t(b.lat)) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 const gmDir = (o, d, w) => 'https://www.google.com/maps/dir/?api=1&origin=' + o.lat.toFixed(6) + ',' + o.lng.toFixed(6) + '&destination=' + d.lat.toFixed(6) + ',' + d.lng.toFixed(6) + (w ? '&waypoints=' + w.lat.toFixed(6) + ',' + w.lng.toFixed(6) : '') + '&travelmode=driving';
 const gmPt = p => 'https://www.google.com/maps/search/?api=1&query=' + p.lat.toFixed(6) + ',' + p.lng.toFixed(6);
 function qyState() { if (!S.qy || typeof S.qy !== 'object') S.qy = {}; if (!S.site) S.site = { ll: '' }; return S.qy; }
+function siteHTML(site) {
+  const fm = S.site.fmt === 'dms' ? 'dms' : 'dec', a = site ? toDMS(site.lat, 'N', 'S') : { d: '', m: '', s: '', h: 'N' }, b = site ? toDMS(site.lng, 'E', 'W') : { d: '', m: '', s: '', h: 'E' };
+  const box = (id, v, l, w) => `<label class="dmsb"><input type="number" inputmode="decimal" id="${id}" data-dms value="${esc(v)}" style="width:${w}em" aria-label="${l}"><span>${l}</span></label>`;
+  return `<p class="ask">How do you want to enter the site location?</p><div class="seg" role="radiogroup">${[['dec', 'Decimal degrees', 'e.g. 16.85230, 79.45610 or a Google Maps link'], ['dms', 'Degrees, minutes, seconds', 'e.g. 16° 51\' 08.3" N, 79° 27\' 22.0" E']].map(([v, t, h]) => `<label class="segopt${fm === v ? ' on' : ''}"><input type="radio" name="sitefmt" value="${v}" data-sitefmt="${v}" ${fm === v ? 'checked' : ''}><span><b>${t}</b><small>${esc(h)}</small></span></label>`).join('')}</div>
+  ${fm === 'dec' ? `<label class="fld wide"><span class="lb">Site coordinates (latitude, longitude)</span><input type="text" id="qy_site" value="${esc(S.site.ll || '')}" placeholder="16.85230, 79.45610"></label>`
+    : `<div class="dmsrow"><b>Latitude</b>${box('dm_ad', a.d, 'degrees', 4)}${box('dm_am', a.m, 'minutes', 4)}${box('dm_as', a.s, 'seconds', 5)}<select id="dm_ah" aria-label="North or South"><option${a.h === 'N' ? ' selected' : ''}>N</option><option${a.h === 'S' ? ' selected' : ''}>S</option></select></div>
+  <div class="dmsrow"><b>Longitude</b>${box('dm_bd', b.d, 'degrees', 4)}${box('dm_bm', b.m, 'minutes', 4)}${box('dm_bs', b.s, 'seconds', 5)}<select id="dm_bh" aria-label="East or West"><option${b.h === 'E' ? ' selected' : ''}>E</option><option${b.h === 'W' ? ' selected' : ''}>W</option></select></div>`}
+  <p class="muted" id="qySite">${siteLine(site)}</p>`;
+}
+function siteLine(site) { return site ? 'Site: ' + esc(llTxt(site)) + ' (' + esc(dmsTxt(site)) + ') · <a href="' + esc(gmPt(site)) + '" target="_blank" rel="noopener">check on Google Maps</a>' : 'In Google Maps, long-press (or right-click) the site; the coordinates are shown at the top. Copy them here.'; }
+function readSite() {
+  if (S.site.fmt === 'dms') { const v = id => { const el = $('#' + id); return el ? el.value : ''; }; if (v('dm_ad') === '' || v('dm_bd') === '') return null; const lat = dmsVal(v('dm_ad'), v('dm_am'), v('dm_as')) * (v('dm_ah') === 'S' ? -1 : 1), lng = dmsVal(v('dm_bd'), v('dm_bm'), v('dm_bs')) * (v('dm_bh') === 'W' ? -1 : 1); if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180) || !lat || !lng) return null; return { lat, lng }; }
+  const el = $('#qy_site'); return el ? parseLL(el.value) : parseLL(S.site.ll);
+}
+function syncSite() { const p = readSite(); if (p) S.site.ll = llTxt(p); else if (S.site.fmt !== 'dms') { const el = $('#qy_site'); if (el) S.site.ll = el.value; } const l = $('#qySite'); if (l) l.innerHTML = siteLine(p); save(); return p; }
 function qyHTML() {
   const qy = qyState(), site = parseLL(S.site.ll), rh = qy._rh;
   const rows = QG.map(g => {
@@ -2186,8 +2213,8 @@ function qyHTML() {
     const link = site && p ? `<a href="${esc(gmDir(p, site, rh))}" target="_blank" rel="noopener">Google Maps route</a>` : p ? `<a href="${esc(gmPt(p))}" target="_blank" rel="noopener">Google Maps</a>` : '';
     return `<tr><td class="t"><b>${esc(g.t)}</b><br><small class="muted">${esc(g.s)}</small></td><td class="t"><input type="text" id="qn_${g.k}" data-qy="${g.k}" data-c="name" value="${esc(r.name || '')}" placeholder="${g.fixed ? 'Nearest village' : 'name, village'}"></td><td class="t"><input type="text" id="qc_${g.k}" data-qy="${g.k}" data-c="ll" value="${esc(r.ll || '')}" placeholder="${g.fixed ? 'not needed' : 'lat, long'}"></td><td class="n"><input type="number" inputmode="decimal" id="qm_${g.k}" data-qy="${g.k}" data-c="mr" value="${esc(r.mr ?? '')}"></td><td class="n"><input type="number" inputmode="decimal" id="qt_${g.k}" data-qy="${g.k}" data-c="ct" value="${esc(r.ct ?? '')}"></td><td class="q">${L !== '' ? L + ' km' : '—'}</td><td class="t small">${esc(r.how || '')}${link ? (r.how ? '<br>' : '') + link : ''}</td></tr>`;
   }).join('');
-  return `<div class="qy"><div class="grid"><label class="fld wide"><span class="lb">Site coordinates (latitude, longitude)</span><input type="text" id="qy_site" data-site="ll" value="${esc(S.site.ll || '')}" placeholder="e.g. 16.85230, 79.45610, or paste a Google Maps link"><small class="muted">${site ? 'Site: ' + esc(llTxt(site)) + ' · <a href="' + esc(gmPt(site)) + '" target="_blank" rel="noopener">check on Google Maps</a>' : 'In Google Maps, long-press (or right-click) the site and copy the numbers shown.'}</small></label></div>
-  <div class="addrow"><button type="button" class="primary" id="qyFind" ${site ? '' : 'disabled'}>Find nearest sources and leads</button><button type="button" class="sm" id="qyRoute" ${site ? '' : 'disabled'}>Work out leads again for the sources below</button><button type="button" class="sm" id="qyFill">Copy these leads to the lead chart</button><button type="button" class="sm okb" id="qyPdf" ${site ? '' : 'disabled'}>Download quarry map (PDF)</button></div>
+  return `<div class="qy">${siteHTML(site)}
+  <div class="addrow"><button type="button" class="primary" id="qyFind">Find nearest sources and leads</button><button type="button" class="sm" id="qyRoute">Work out leads again for the sources below</button><button type="button" class="sm" id="qyFill">Copy these leads to the lead chart</button><button type="button" class="sm okb" id="qyPdf">Download quarry map (PDF)</button></div>
   <p class="muted" id="qyMsg" aria-live="polite">${esc(qy._msg || '')}</p>
   <div class="tblwrap"><table class="meas qyt"><thead><tr><th>Source for</th><th>Source of supply</th><th>Source coordinates</th><th>MR, km</th><th>CT, km</th><th>Lead<small>MR + 1.1 × CT</small></th><th>How found / check</th></tr></thead><tbody>${rows}</tbody></table></div>
   ${rh ? `<p class="muted">Nearest metalled road to the site: ${esc(rh.name || 'road')} at ${esc(llTxt(rh))}, ${f1(rh.d)} km from the site. MR is measured from the source along roads up to this point; CT is from this point to the site.</p>` : ''}
@@ -2215,19 +2242,32 @@ function classify(t) {
   if (t.landuse === 'quarry' || /quarr|crush|granite|stone|metal|aggregate|jelly/.test(n)) { if (!/brick|sand\s*(reach|stock)/.test(n)) out.push('q'); }
   return out;
 }
-async function osmSources(site) {
-  const a = `(around:${QYR},${site.lat},${site.lng})`, v = `(around:20000,${site.lat},${site.lng})`;
-  const j = await overpass(`(nwr${a}["landuse"="quarry"];nwr${a}["industrial"~"quarry|mine|brick|crusher",i];nwr${a}["man_made"~"kiln|works"];nwr${a}["craft"~"brick|stonemason",i];nwr${a}["name"~"quarry|crusher|brick|kiln|sand reach|sand stock|m-sand|msand|robo sand|stone",i];node${v}["place"~"^(village|hamlet|town)$"];);out center tags 400;`);
+async function osmSources(site, R) {
+  const a = `(around:${R},${site.lat},${site.lng})`, v = `(around:15000,${site.lat},${site.lng})`;
+  const j = await overpass(`(nw${a}["landuse"="quarry"];nw${a}["industrial"~"quarry|mine|brick|crusher|sand"];nw${a}["man_made"~"kiln|works"]["name"];nw${a}["craft"~"brick|stonemason"];nw${a}["shop"~"building_materials|trade"]["name"~"sand|brick|stone|crusher",i];node${v}["place"~"^(village|hamlet|town)$"];);out center tags 600;`);
   const best = {}, vil = [];
   (j.elements || []).forEach(e => {
     const p = elLL(e); if (!p) return; const t = e.tags || {};
     if (/^(village|hamlet|town)$/.test(t.place || '')) { vil.push({ name: osmName(t), p, d: hav(site, p) }); return; }
-    classify(t).forEach(k => { const d = hav(site, p); if (!best[k] || d < best[k].d) best[k] = { name: osmName(t) || (k === 'q' ? 'Stone quarry' : k === 'br' ? 'Brick kiln' : k === 'ms' ? 'Crusher / M-sand unit' : 'Sand point'), p, d, osm: e.type + '/' + e.id }; });
+    classify(t).forEach(k => { const d = hav(site, p); if (!best[k] || d < best[k].d) best[k] = { name: osmName(t) || (k === 'q' ? 'Stone quarry' : k === 'br' ? 'Brick kiln' : k === 'ms' ? 'Crusher / M-sand unit' : 'Sand point'), p, d }; });
   });
-  if (!best.ms && best.q) best.ms = Object.assign({}, best.q, { note: 'M-sand taken from the nearest stone quarry / crusher' });
   vil.sort((x, y) => x.d - y.d);
   return { best, village: vil.find(x => x.name) };
 }
+const NOMQ = { q: ['stone crusher', 'quarry', 'granite quarry', 'metal quarry'], ms: ['m sand', 'robo sand', 'stone crusher'], sd: ['sand reach', 'sand stock yard', 'sand quarry', 'sand depot'], br: ['brick kiln', 'bricks', 'brick industry'] };
+async function nomSources(site, need) {
+  const out = {}, dd = 0.6, vb = [site.lng - dd, site.lat + dd, site.lng + dd, site.lat - dd].map(x => x.toFixed(4)).join(',');
+  for (const k of need) {
+    for (const q of NOMQ[k]) {
+      let j = null; try { j = await getJSON('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&bounded=1&countrycodes=in&viewbox=' + vb + '&q=' + encodeURIComponent(q), { headers: { 'Accept-Language': 'en' } }, 15000); } catch (e) { break; }
+      (j || []).forEach(x => { const p = { lat: +x.lat, lng: +x.lon }, d = hav(site, p), nm = x.name || String(x.display_name || '').split(',')[0]; if (k === 'sd' && /m[\- ]?sand|robo/i.test(nm)) return; if (!out[k] || d < out[k].d) out[k] = { name: [nm, String(x.display_name || '').split(',').slice(1, 3).join(',').trim()].filter(Boolean).join(', '), p, d }; });
+      await new Promise(r => setTimeout(r, 1100)); // Nominatim allows 1 request a second
+      if (out[k]) break;
+    }
+  }
+  return out;
+}
+async function nomVillage(site) { try { const j = await getJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&lat=${site.lat}&lon=${site.lng}`, { headers: { 'Accept-Language': 'en' } }, 15000); const a = j.address || {}; return a.village || a.hamlet || a.town || a.suburb || a.city || ''; } catch (e) { return ''; } }
 let SAMPLE = undefined;
 async function getSample() { if (SAMPLE !== undefined) return SAMPLE; try { SAMPLE = window.claude && window.claude.use ? await window.claude.use('sample') : null; } catch (e) { SAMPLE = null; } return SAMPLE; }
 async function claudeSources(site, need) {
@@ -2277,35 +2317,46 @@ async function routeOne(g, site, rh, net) {
 }
 function qyMsg(t) { const qy = qyState(); qy._msg = t; const el = $('#qyMsg'); if (el) el.textContent = t; save(); }
 async function qyFind(onlyRoute) {
-  const site = parseLL(S.site.ll); if (!site) { qyMsg('Enter the site coordinates first.'); return; }
-  const qy = qyState(); let net = true, found = {};
+  const site = syncSite(); if (!site) { qyMsg('Enter the site coordinates first (both latitude and longitude).'); return; }
+  const qy = qyState(); let found = {}; const log = [];
   if (!onlyRoute) {
-    qyMsg('Looking for quarries, crushers, sand points and brick kilns near the site in OpenStreetMap …');
-    let os = null; try { os = await osmSources(site); } catch (e) { net = false; }
-    if (os) { Object.keys(os.best).forEach(k => { const b = os.best[k]; found[k] = { name: b.name, ll: llTxt(b.p), src: 'OpenStreetMap' + (b.note ? ' (' + b.note + ')' : '') + ', ' + f1(b.d) + ' km away in a straight line' }; }); if (os.village) found.gv = { name: 'Nearest village (' + os.village.name + ')' }; }
-    const need = ['q', 'ms', 'sd', 'br'].filter(k => !found[k] || (k === 'ms' && /taken from/.test(found[k].src)));
+    const put = (k, b, how) => { if (b && (!found[k] || b.d < found[k].d)) found[k] = { name: b.name, ll: llTxt(b.p), d: b.d, src: how + ', ' + f1(b.d) + ' km from the site in a straight line' }; };
+    let osmOK = false;
+    for (const R of [40000, 80000]) {
+      qyMsg('Step 1 of 4: searching OpenStreetMap for quarries, crushers, sand points and brick kilns within ' + R / 1000 + ' km of the site …');
+      try { const os = await osmSources(site, R); osmOK = true; Object.keys(os.best).forEach(k => put(k, os.best[k], 'OpenStreetMap')); if (os.village && !found.gv) found.gv = { name: 'Nearest village (' + os.village.name + ')' }; } catch (e) { log.push('OpenStreetMap search did not answer'); break; }
+      if (['q', 'br', 'sd'].every(k => found[k])) break;
+    }
+    let need = ['q', 'ms', 'sd', 'br'].filter(k => !found[k]);
     if (need.length) {
-      qyMsg((net ? 'Not all sources are in OpenStreetMap. ' : '') + 'Asking Claude to search the internet for the nearest sources … (allow it if asked)');
+      qyMsg('Step 2 of 4: searching place names (OpenStreetMap Nominatim) for ' + need.map(k => QG.find(g => g.k === k).t.toLowerCase()).join(', ') + ' …');
+      const nm = await nomSources(site, need); Object.keys(nm).forEach(k => put(k, nm[k], 'OpenStreetMap place search'));
+      if (!found.gv) { const vn = await nomVillage(site); if (vn) found.gv = { name: 'Nearest village (' + vn + ')' }; }
+    }
+    need = ['q', 'ms', 'sd', 'br'].filter(k => !found[k]);
+    if (need.length && await getSample()) {
+      qyMsg('Step 3 of 4: asking Claude to search the internet for ' + need.map(k => QG.find(g => g.k === k).t.toLowerCase()).join(', ') + ' … (allow it if asked)');
       try {
-        const c = await claudeSources(site, need.concat(found.gv ? [] : []));
+        const c = await claudeSources(site, need);
         if (c) {
-          need.forEach(k => { const x = c.v[k]; if (x && +x.lat && +x.lng) found[k] = { name: [x.name, x.place].filter(Boolean).join(', '), ll: llTxt({ lat: +x.lat, lng: +x.lng }), src: (c.web ? 'Found by Claude on the internet' : 'Suggested by Claude (no web search)') + (x.url && /^https?:\/\//.test(x.url) ? ': ' + x.url : '') + '. Check it' }; });
+          need.forEach(k => { const x = c.v[k]; if (x && +x.lat && +x.lng) { const p = { lat: +x.lat, lng: +x.lng }; found[k] = { name: [x.name, x.place].filter(Boolean).join(', '), ll: llTxt(p), d: hav(site, p), src: (c.web ? 'Found by Claude on the internet' : 'Suggested by Claude (no web search)') + (x.url && /^https?:\/\//.test(x.url) ? ': ' + x.url : '') + '. Check it' }; } });
           if (!found.gv && c.v.village && c.v.village.name) found.gv = { name: 'Nearest village (' + c.v.village.name + ')' };
         }
-      } catch (e) { if (e && e.code === 'rate_limited') qyMsg('Claude is busy now; try again in a minute.'); }
+      } catch (e) { log.push(e && e.code === 'rate_limited' ? 'Claude is busy now' : 'Claude search did not answer'); }
     }
     if (!found.ms && found.q) found.ms = Object.assign({}, found.q, { src: (found.q.src || '') + ' (M-sand taken from the nearest stone quarry / crusher)' });
     QG.forEach(g => { const f = found[g.k]; if (!f) return; const r = qy[g.k] = qy[g.k] || {}; if (f.name) r.name = f.name; if (f.ll) r.ll = f.ll; r.src = f.src || r.src; });
-    if (!qy.gv || !qy.gv.name) qy.gv = Object.assign(qy.gv || {}, { name: 'Nearest village' });
+    if (!qy.gv || !qy.gv.name || (found.gv && /^Nearest village$/.test(qy.gv.name))) qy.gv = Object.assign(qy.gv || {}, { name: (found.gv || {}).name || 'Nearest village' });
   }
-  qyMsg('Finding the nearest metalled road to the site and the road routes …');
-  let rh = null; try { rh = await roadHead(site); } catch (e) { net = false; }
-  if (net && !rh) { try { await getJSON('https://router.project-osrm.org/nearest/v1/driving/' + site.lng + ',' + site.lat, null, 15000); } catch (e) { net = false; } }
+  qyMsg('Step 4 of 4: finding the nearest metalled road to the site and the road distances …');
+  let rh = null, net = true;
+  try { rh = await roadHead(site); } catch (e) { log.push('road search did not answer'); }
+  try { await getJSON('https://router.project-osrm.org/nearest/v1/driving/' + site.lng + ',' + site.lat, null, 15000); } catch (e) { net = false; log.push('route service did not answer'); }
   qy._rh = rh;
   for (const g of QG) await routeOne(g, site, rh, net);
-  const miss = QG.filter(g => !g.fixed && !parseLL((qy[g.k] || {}).ll)).map(g => g.t.toLowerCase());
+  const got = QG.filter(g => !g.fixed && parseLL((qy[g.k] || {}).ll)).map(g => g.t.toLowerCase()), miss = QG.filter(g => !g.fixed && !parseLL((qy[g.k] || {}).ll)).map(g => g.t.toLowerCase());
   fillLeadsFromQy();
-  qyMsg((net ? 'Done. Road distances are from OpenStreetMap roads.' : 'The map and route services could not be reached from here, so distances are approximate (straight line × 1.3). Open the app from your GitHub Pages site for road routes, or measure on Google Maps and type MR and CT.') + (miss.length ? ' Not found: ' + miss.join(', ') + '. Type the source name and its coordinates, then press "Work out leads again".' : '') + ' The lead chart below is filled. Check each route with its Google Maps link.');
+  qyMsg((got.length ? 'Found: ' + got.join(', ') + '. ' : 'No sources were found automatically. ') + (miss.length ? 'Not found: ' + miss.join(', ') + ' — type the source name and its coordinates in the table, then press "Work out leads again". ' : '') + (net ? 'Road distances are from OpenStreetMap roads. ' : 'The route service could not be reached, so distances are approximate (straight line × 1.3); measure MR and CT on Google Maps and type them. ') + (log.length ? '(' + log.join('; ') + '.) ' : '') + 'The lead chart below is filled. Check each route with its Google Maps link.');
   DC = {}; recalc(true);
 }
 function fillLeadsFromQy() {
@@ -2345,7 +2396,7 @@ async function drawMap(W, H, pts, lines, marks, tilesOK) {
   return { url: cv.toDataURL('image/jpeg', 0.86), tiles };
 }
 async function quarryPdf() {
-  const site = parseLL(S.site.ll); if (!site) { toast('Enter the site coordinates first.'); return; }
+  const site = syncSite() || parseLL(S.site.ll); if (!site) { qyMsg('Enter the site coordinates first.'); return; }
   qyMsg('Making the quarry map PDF …');
   try { await loadJs(JSPDF, () => window.jspdf); } catch (e) { qyMsg('The PDF library could not load. Check the connection and try again.'); return; }
   const qy = qyState(), rh = qy._rh, { jsPDF } = window.jspdf, doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
@@ -2488,7 +2539,9 @@ function bindV16() {
   $$('#form [data-csr]').forEach(el => el.oninput = () => { const ks = el.dataset.csr.split('.'); S.mat[ks[1]] = el.value === '' ? 0 : +el.value; syncHysd(); DC = {}; soft(); });
   $$('#form [data-hcat]').forEach(el => el.onchange = () => { S.mat.hcat = el.dataset.hcat; syncHysd(); DC = {}; recalc(true); });
   $$('#form [data-zone]').forEach(el => el.onchange = () => { S.zone = el.dataset.zone; setZoneTable(); DC = {}; recalc(true); });
-  const si = $('#qy_site'); if (si) si.onchange = () => { S.site.ll = si.value; const p = parseLL(si.value); if (p) si.value = S.site.ll = llTxt(p); save(); renderStep(); };
+  const si = $('#qy_site'); if (si) { si.oninput = () => syncSite(); si.onchange = () => { const p = syncSite(); if (p) si.value = llTxt(p); }; }
+  $$('#form [data-dms], #dm_ah, #dm_bh').forEach(el => { el.oninput = () => syncSite(); el.onchange = () => syncSite(); });
+  $$('#form [data-sitefmt]').forEach(el => el.onchange = () => { syncSite(); S.site.fmt = el.dataset.sitefmt; save(); renderStep(); });
   $$('#form [data-qy]').forEach(el => el.onchange = () => { const qy = qyState(), r = qy[el.dataset.qy] = qy[el.dataset.qy] || {}, c = el.dataset.c; if (c === 'll') { const p = parseLL(el.value); r.ll = p ? llTxt(p) : el.value; r.src = 'Entered by you'; } else if (c === 'mr' || c === 'ct') { r[c] = el.value === '' ? '' : +el.value; r.approx = false; r.how = 'Entered by you'; } else r[c] = el.value; save(); });
   const b1 = $('#qyFind'); if (b1) b1.onclick = () => { b1.disabled = true; qyFind(false).finally(() => { const b = $('#qyFind'); if (b) b.disabled = false; }); };
   const b2 = $('#qyRoute'); if (b2) b2.onclick = () => { b2.disabled = true; qyFind(true).finally(() => { const b = $('#qyRoute'); if (b) b.disabled = false; }); };
